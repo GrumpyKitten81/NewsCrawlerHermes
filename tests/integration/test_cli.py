@@ -1,0 +1,90 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from newscrawler_local import __version__
+from newscrawler_local.cli import main
+
+ROOT = Path(__file__).resolve().parents[2]
+pytestmark = pytest.mark.integration
+
+
+def invoke(tmp_path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "newscrawler_local", *args],
+        cwd=tmp_path,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        check=False,
+    )
+
+
+def test_module_entrypoint_outside_checkout(tmp_path: Path):
+    result = invoke(tmp_path, "--version")
+    assert result.returncode == 0
+    assert result.stdout.strip() == f"newscrawler-local {__version__}"
+    assert result.stderr == ""
+
+
+def test_paths_is_one_json_document_without_creating_data(tmp_path: Path):
+    result = invoke(tmp_path, "paths", "--json")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["schema_version"] == "1.0"
+    assert all(Path(path).is_absolute() for path in payload["paths"].values())
+    assert result.stderr == ""
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_example_check_requires_no_services_or_secrets(tmp_path: Path):
+    result = invoke(
+        tmp_path, "--config", str(ROOT / "config.example.toml"), "config", "check", "--json"
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["scope"] == "schema_only"
+    assert result.stderr == ""
+
+
+def test_configuration_error_has_json_and_exit_two(tmp_path: Path):
+    config = tmp_path / "config.toml"
+    config.write_text('[inference]\napi_key = "secret-test-value"', encoding="utf-8")
+    result = invoke(tmp_path, "--config", str(config), "config", "check", "--json")
+    assert result.returncode == 2
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "failed"
+    assert payload["errors"][0]["category"] == "configuration"
+    assert "secret-test-value" not in result.stdout + result.stderr
+
+
+def test_config_file_is_required(tmp_path: Path):
+    result = invoke(tmp_path, "config", "check", "--json")
+    assert result.returncode == 2
+    assert json.loads(result.stdout)["status"] == "failed"
+
+
+def test_unresolvable_profile_path_is_a_configuration_error(tmp_path: Path):
+    config = tmp_path / "config.toml"
+    config.write_text(
+        '[profile]\nfile = "~newscrawler-no-such-user-084ed8/profile.txt"', encoding="utf-8"
+    )
+    result = invoke(tmp_path, "--config", str(config), "config", "check", "--json")
+    assert result.returncode == 2
+    assert json.loads(result.stdout)["status"] == "failed"
+    assert "Traceback" not in result.stderr
+
+
+def test_unimplemented_processing_is_not_reported_as_success(tmp_path: Path):
+    result = invoke(tmp_path, "run", "--once", "--json")
+    assert result.returncode == 2
+    assert result.stdout == ""
+
+
+def test_config_check_is_offline_in_socket_disabled_test_process(
+    capsys: pytest.CaptureFixture[str],
+):
+    assert main(["--config", str(ROOT / "config.example.toml"), "config", "check", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "succeeded"

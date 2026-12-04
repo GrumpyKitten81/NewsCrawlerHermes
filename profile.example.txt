@@ -1,0 +1,3 @@
+PLATZHALTER: Hier vor dem ersten fachlichen Lauf das persönliche Interessenprofil
+und die ergänzenden Quellenregeln aus dem bisherigen Projekt übernehmen.
+Das ursprüngliche Profil liegt diesem Repository noch nicht bei.

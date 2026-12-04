@@ -1,0 +1,34 @@
+# Bootstrap configuration. Validation is available; processing is not implemented yet.
+config_version = 1
+mode = "external"
+timezone = "Europe/Madrid"
+
+[inference]
+base_url = "http://127.0.0.1:8080/v1"
+model = "qwen3.8-flash-next-iq3_s"
+api_key_env = "NEWSCRAWLER_STRATA_API_KEY"
+output_mode = "validated_json"
+connect_timeout_seconds = 5
+read_timeout_seconds = 180
+max_retries = 2
+max_batch_articles = 20
+max_parallel_requests = 1
+
+[schedule]
+daily_times = ["09:00", "12:00", "18:00"]
+catch_up = "latest"
+run_on_start = false
+
+[profile]
+file = "profile.example.txt"
+
+[storage]
+retention_months = 6
+identity_retention_months = 12
+
+[output]
+formats = ["html", "markdown", "json"]
+include_rejected = false
+
+[smtp]
+enabled = false
