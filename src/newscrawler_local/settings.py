@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from newscrawler_local.sources.registry import SourceConfig, default_sources
+from newscrawler_local.sources.registry import SourceConfig
 
 PositiveInt = Annotated[int, Field(gt=0)]
 OutputFormat = Literal["html", "markdown", "json"]
@@ -155,6 +155,10 @@ class RuntimeSettings(SettingsModel):
     stop_grace_seconds: PositiveInt = 15
 
 
+class PluginSettings(SettingsModel):
+    directory: str = "source_plugins"
+
+
 class Settings(SettingsModel):
     config_version: Literal[1] = 1
     mode: Literal["external", "service"] = "external"
@@ -167,7 +171,8 @@ class Settings(SettingsModel):
     smtp: SMTPSettings = Field(default_factory=SMTPSettings)
     http: HTTPSettings = Field(default_factory=HTTPSettings)
     runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
-    sources: list[SourceConfig] = Field(default_factory=default_sources)
+    sources: list[SourceConfig] = Field(default_factory=list)
+    plugins: PluginSettings = Field(default_factory=PluginSettings)
 
     @field_validator("sources")
     @classmethod

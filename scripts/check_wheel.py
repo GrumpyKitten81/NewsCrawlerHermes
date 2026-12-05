@@ -8,6 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from check_source_installation import check_sources
+
 
 def run(*args: str, cwd: Path) -> str:
     result = subprocess.run(
@@ -82,6 +84,7 @@ def main() -> None:
         )
         if initialized["status"] != "succeeded":
             raise SystemExit("Wheel resources failed initialization.")
+        check_sources(cli, work)
         print("Wheel installation, console entry point and package resources verified.")
 
 

@@ -235,7 +235,7 @@ def import_legacy(repo: Repository, source: Path, *, dry_run: bool, jsonl: bool 
                 raise ValueError("Missing article fields")
             name = str(row.get("source") or "Legacy")
             source_id = "legacy-" + fingerprint(name)[:12]
-            # Include old hash in identity to preserve distinct Málaga titles with one listing URL.
+            # Include old hash so legacy listing-URL rows stay distinct by title.
             legacy_hash = str(row.get("hash") or fingerprint(row))
             url = canonical_url(str(row["link"]))
             source_configs[source_id] = SourceConfig(

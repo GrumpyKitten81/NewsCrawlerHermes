@@ -28,6 +28,22 @@ kommen authentifizierte Modellliste und eine kleine Completion hinzu. Ein Erfolg
 bestätigt die konfigurierte Antwortvalidierung, keine fachliche Modellqualität oder
 serverseitig erzwungene JSON-Grammatik. Dafür das Referenzset gesondert bewerten.
 
+## Quellen vor dem ersten Lauf konfigurieren
+
+Neue Konfigurationen enthalten `sources = []`. Entferne diese Zeile beim Einfügen
+des ersten `[[sources]]`-Blocks aus `source_templates/` in die private `config.toml`.
+URL und gegebenenfalls Selektoren anpassen, danach `enabled=true` setzen.
+Ohne aktivierte Quellen beenden sich `run` und `serve` mit Exit 2; `doctor` meldet
+hierfür eine Warnung. Vorhandene explizite Quellenlisten bleiben unverändert gültig.
+
+Private Parser liegen standardmäßig in `source_plugins/` neben der Konfiguration.
+Das Plugin wird nur bei einem ausgewählten, aktivierten Quelleneintrag ausgeführt.
+Es hat die Rechte des App-Prozesses. Keine fremden Parser ungeprüft installieren.
+Statisches HTML wird ohne Browser verarbeitet; JavaScript-Rendering, Pagination
+und automatischer Volltextabruf sind nicht implementiert.
+
+Vollständige Beispiele und Fehlerbehandlung: [Quellen und Plugins](SOURCES.md).
+
 ## Regulärer Betrieb
 
 Manuell `run --once --json`; Status über `status --json`, `sources list --json` und

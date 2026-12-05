@@ -1,0 +1,10 @@
+# Remove sources = [] from config.toml before adding the first [[sources]] block.
+# Copy the [[sources]] block into your private config.toml and enable it explicitly.
+[[sources]]
+id = "demo_feed"
+name = "Example feed"
+url = "https://example.test/feed.xml"
+kind = "rss"
+lang = "en"
+enabled = false
+rules = ""

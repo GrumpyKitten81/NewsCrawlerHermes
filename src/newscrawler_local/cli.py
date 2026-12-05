@@ -174,6 +174,17 @@ def initialize(config: Path, args: argparse.Namespace) -> Record:
         with profile.open("x", encoding="utf-8") as handle:
             handle.write(resources.joinpath("profile.example.txt").read_text(encoding="utf-8"))
         profile.chmod(0o600)
+    templates = config.parent / "source_templates"
+    templates.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for resource in resources.joinpath("source_templates").iterdir():
+        target = templates / resource.name
+        if resource.is_file() and not target.exists():
+            with target.open("x", encoding="utf-8") as handle:
+                handle.write(resource.read_text(encoding="utf-8"))
+            target.chmod(0o600)
+    settings.resolve(settings.plugins.directory, config).mkdir(
+        parents=True, exist_ok=True, mode=0o700
+    )
     data = settings.data_path(config)
     with exclusive(data):
         Repository.initialize(data / "newscrawler.sqlite3")
@@ -184,6 +195,7 @@ def initialize(config: Path, args: argparse.Namespace) -> Record:
         "config_file": str(config),
         "profile_file": str(profile),
         "data_dir": str(data),
+        "source_templates": str(templates),
     }
 
 

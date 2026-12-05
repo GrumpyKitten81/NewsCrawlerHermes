@@ -44,10 +44,10 @@ def test_legacy_import_is_readonly_historical_and_repeatable(app, tmp_path):
             db.execute(
                 "INSERT INTO news_articles VALUES(?,?,?,?,?,?,?)",
                 (
-                    "Malaga",
+                    "Legacy listing",
                     "Story " + str(i),
                     "Teaser",
-                    "https://malaga.es/noticias",
+                    "https://example.test/legacy-listing",
                     str(i),
                     "2026-12-01 10:00:00",
                     "true",

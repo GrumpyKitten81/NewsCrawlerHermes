@@ -1,9 +1,11 @@
 # NewsCrawlerHermes
 
-Lokale Alternative zu `../NewsCrawler`: dieselben neun Nachrichtenquellen und ein
-individuell konfigurierbares Interessenprofil, mit SQLite statt Cosmos DB und lokaler Strata-Inferenz
-statt Cloud-API. RSS/Atom und Málaga-HTML werden eingelesen, dedupliziert, mehrsprachig
-bewertet und zu einem Newsletter kuratiert. Originaltitel bleiben erhalten.
+Lokale Nachrichten-App mit individuell konfigurierbaren RSS-/Atom-Feeds,
+statischen HTML-Seiten und privaten Python-Parsern. SQLite und Strata bleiben lokal;
+Originaltitel und Quellenlinks werden für den Newsletter erhalten.
+
+Das öffentliche Paket enthält **keine aktivierten Quellen oder Anbieterlisten**.
+URLs, Selektoren und Quellenregeln gehören in die private `config.toml`.
 
 ## Starten
 
@@ -18,6 +20,9 @@ Das legt Konfiguration, ein neutrales Beispielprofil und eine neue SQLite-Datenb
 gehören in die erzeugte `profile.txt`; Quellen und Regeln stehen in `config.toml`.
 Persönliche Profile bleiben in der nicht versionierten `profile.txt`; für die lokale
 Einrichtung wurde dort das bisherige Profil übernommen.
+`init` legt außerdem neutrale, deaktivierte Beispiele in `source_templates/` und
+ein leeres privates Pluginverzeichnis `source_plugins/` an. Ergänze vor dem ersten
+Lauf eigene Quellen gemäß [Quellen einrichten](docs/SOURCES.md).
 `init` speichert explizite Pfad-/Modellüberschreibungen in einer **neuen** Konfiguration.
 
 Strata separat auf `http://127.0.0.1:8080/v1` starten. Schlüssel entweder in der
@@ -53,7 +58,7 @@ Standarddaten liegen in den von
 
 ## Funktionen
 
-- Acht RSS-/Atom-Quellen und Málaga-HTML, einzeln konfigurierbar; begrenzte Antworten,
+- Generische RSS-/Atom-, HTML- und private Pluginquellen, einzeln konfigurierbar; begrenzte Antworten,
   Timeouts, Redirects, Retry-Budgets und bedingte HTTP-Abfragen.
 - GUID-/URL-Identität, SHA-256-Inhaltsversionen, Quellenherkunft und persistierte
   Bewertungen nach Profil, Regeln, Prompt und Modell; keine Übersetzung über Google.
@@ -86,7 +91,7 @@ uv run --locked newscrawler-local --help
 | `config check --json` | TOML und Schema ohne Netzwerk prüfen |
 | `doctor --inference --json` | Profil, Integrität, Health, Modellliste und Completion prüfen |
 | `run --once --json` | Vollständigen Lauf ausführen |
-| `run --once --source heise --delivery none --request-id my-id --json` | Auf Quelle begrenzen, Versand auslassen, Auftrag identifizieren |
+| `run --once --source meine_quelle --delivery none --request-id my-id --json` | Auf Quelle begrenzen, Versand auslassen, Auftrag identifizieren |
 | `resume --run-id <id> --json` | Offene Verarbeitung ohne erneuten Crawl fortsetzen |
 | `serve` | Scheduler im Vordergrund; benötigt `mode="service"` |
 | `status --json` / `status --run-id <id> --json` / `sources list --json` | Persistierten Zustand lesen |
@@ -129,7 +134,7 @@ Optionale Commit-Hooks: `uv run --locked pre-commit install`.
 
 ## Dokumentation und Abnahme
 
-[Runbook](docs/RUNBOOK.md) · [Architektur](docs/ARCHITECTURE.md) ·
+[Quellen und Plugins](docs/SOURCES.md) · [Runbook](docs/RUNBOOK.md) · [Architektur](docs/ARCHITECTURE.md) ·
 [Hermes](integrations/hermes/README.md) · [Packaging](packaging/README.md) ·
 [Teststrategie](docs/TESTING.md) · [Validierung](docs/VALIDATION.md) ·
 [Roadmap und offene Abnahmen](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)

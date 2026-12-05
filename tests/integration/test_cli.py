@@ -114,3 +114,37 @@ def test_json_contract_is_utf8_even_with_legacy_process_encoding(tmp_path):
     )
     payload = json.loads(result.stdout.decode("utf-8"))
     assert result.returncode == 2 and "配置" in payload["errors"][0]["message"]
+
+
+def test_fresh_init_is_neutral_and_keeps_existing_files(tmp_path):
+    config = tmp_path / "config.toml"
+    args = ["--config", str(config), "--data-dir", str(tmp_path / "data"), "init", "--json"]
+    result = invoke(tmp_path, *args)
+    assert result.returncode == 0
+    import tomllib
+
+    data = tomllib.loads(config.read_text())
+    assert data["sources"] == []
+    assert (tmp_path / "source_plugins").is_dir()
+    template_dir = tmp_path / "source_templates"
+    assert len(list(template_dir.iterdir())) == 4
+    for p in template_dir.glob("*.toml"):
+        example = tomllib.loads(p.read_text())
+        assert example["sources"][0]["enabled"] is False
+        assert "example.test" in example["sources"][0]["url"]
+    template = template_dir / "custom_site.py.example"
+    template.write_text("operator-owned example change")
+    before = config.read_bytes()
+    profile = (tmp_path / "profile.txt").read_bytes()
+    assert invoke(tmp_path, *args).returncode == 0
+    assert config.read_bytes() == before and (tmp_path / "profile.txt").read_bytes() == profile
+    assert template.read_text() == "operator-owned example change"
+    listed = invoke(tmp_path, "--config", str(config), "sources", "list", "--json")
+    assert json.loads(listed.stdout)["sources"] == []
+    run = invoke(tmp_path, "--config", str(config), "run", "--once", "--json")
+    assert (
+        run.returncode == 2 and json.loads(run.stdout)["errors"][0]["category"] == "configuration"
+    )
+    config.write_text(config.read_text().replace('mode = "external"', 'mode = "service"'))
+    serve = invoke(tmp_path, "--config", str(config), "serve", "--json")
+    assert serve.returncode == 2

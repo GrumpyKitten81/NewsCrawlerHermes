@@ -19,7 +19,7 @@ HTTP-Fakes verwenden `httpx.MockTransport`; Parser laufen gegen gespeicherte Byt
 | Pipeline | Vollständiger Lauf, zweiter identischer Lauf, ID-Deduplikation, 304 mit offenen Bewertungen, Profiländerung, Refiner- und Exportwiederaufnahme |
 | Repository | Echte SQLite-Dateien, Inhaltsversionen, GUID-Identität, Schema-Ablehnung, Integrität und verwaiste Läufe |
 | Prozessmodell | Zweiter echter Prozess am selben Lock; kontrolliertes Beenden eigener Worker bei Stop/Timeout |
-| Parser | Acht synthetische Feed-Ausschnitte ohne Verlagsinhalte, RSS/Atom-Fallbacks, Málaga-Mehrfachpermalinks, defekte Antworten, Trackingparameter und Zeitzonenunsicherheit |
+| Parser | Anbieterneutrale RSS-/Atom-Fixtures, HTML-Layouts und CSS-Selektoren, RSS/Atom-Fallbacks, defekte Antworten, Trackingparameter und Zeitzonenunsicherheit |
 | Inferenz | Strenge Typen, unbekannte Felder, fremde/fehlende IDs, Authfehler und begrenzte Korrekturversuche |
 | Rendering | Titel-Escaping, Script-/Trackingentfernung, sichere Links, reproduzierbarer Snapshot |
 | SMTP | Akzeptiert, explizit abgelehnt und verlorene DATA-Antwort als unterschiedliche persistierte Zustände |
@@ -28,8 +28,14 @@ HTTP-Fakes verwenden `httpx.MockTransport`; Parser laufen gegen gespeicherte Byt
 
 CI führt die Offline-Prüfungen auf der definierten Python-/OS-Matrix aus. Ein
 separater manueller Workflow baut und prüft PyInstaller-Bundles je Zielsystem.
+Zusätzlich werden private Pluginfehler, nicht aktivierte Plugins, Parseränderungen
+bei bedingten HTTP-Abfragen und unveränderte Artikelidentitäten geprüft. Frische
+Initialisierung hat keine aktiven Quellen und überschreibt keine lokalen Dateien.
+
 Das Wheel wird in einer leeren Umgebung mit gelockten Runtime-Abhängigkeiten
-installiert und außerhalb des Checkout-Verzeichnisses geprüft.
+installiert und außerhalb des Checkout-Verzeichnisses geprüft. Wheel und Bundle
+führen zusätzlich vollständige HTML- und externe Pluginläufe gegen einen temporären
+Loopback-Testserver aus, ohne Internet, echten Modellaufruf oder Mailversand.
 
 [Validierung](VALIDATION.md) trennt tatsächlich ausgeführte Live-Prüfungen von noch
 notwendigen Plattform-, SMTP-, Cron- und Modellqualitätsabnahmen. Die Genauigkeitsziele

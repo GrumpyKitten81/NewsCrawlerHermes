@@ -120,9 +120,14 @@ class Repository:
                 (key, json.dumps(value), utcnow()),
             )
 
-    def register_sources(self, sources: list[SourceConfig]) -> None:
+    def register_sources(
+        self, sources: list[SourceConfig], *, parser_revisions: dict[str, str] | None = None
+    ) -> None:
         with self.db:
             for source in sources:
+                payload = source.model_dump()
+                if parser_revisions and source.id in parser_revisions:
+                    payload["_parser_revision"] = parser_revisions[source.id]
                 self.db.execute(
                     (
                         "INSERT INTO sources(id,config_json) VALUES(?,?) ON CONFLICT(id) "
@@ -131,7 +136,7 @@ class Repository:
                         "last_modified=CASE WHEN sources.config_json=excluded.config_json "
                         "THEN sources.last_modified ELSE NULL END, config_json=excluded.config_json"
                     ),
-                    (source.id, source.model_dump_json()),
+                    (source.id, json.dumps(payload, sort_keys=True)),
                 )
 
     def recover(self) -> None:

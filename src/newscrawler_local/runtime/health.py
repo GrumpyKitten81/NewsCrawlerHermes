@@ -12,6 +12,7 @@ from newscrawler_local.pipeline import load_profile
 from newscrawler_local.repository import Repository
 from newscrawler_local.runtime.deadline import Deadline
 from newscrawler_local.settings import Settings
+from newscrawler_local.sources.dispatcher import prepare
 
 
 def doctor(
@@ -23,6 +24,23 @@ def doctor(
 ) -> tuple[Record, int]:
     checks: list[Record] = []
     code = 0
+    enabled = [s for s in settings.sources if s.enabled]
+    if not enabled:
+        checks.append(
+            {
+                "check": "sources",
+                "status": "warning",
+                "message": "Keine Quellen aktiviert; Vorlagen stehen unter source_templates/.",
+            }
+        )
+    else:
+        try:
+            for source in enabled:
+                prepare(source, settings.resolve(settings.plugins.directory, config))
+            checks.append({"check": "sources", "status": "ok", "count": len(enabled)})
+        except AppError as exc:
+            checks.append({"check": "sources", "status": "error", "message": str(exc)})
+            code = 2
     try:
         load_profile(settings, config)
         checks.append({"check": "profile", "status": "ok"})

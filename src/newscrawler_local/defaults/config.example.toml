@@ -1,7 +1,8 @@
-# Local NewsCrawler configuration. All nine legacy sources are enabled by default.
+# Neutral configuration. Add private sources from source_templates/ before running.
 config_version = 1
 mode = "external"
 timezone = "Europe/Madrid"
+sources = []
 
 [inference]
 base_url = "http://127.0.0.1:8080/v1"
@@ -52,83 +53,6 @@ run_timeout_seconds = 1800
 max_pending_articles = 1000
 stop_grace_seconds = 15
 
-[[sources]]
-id = "ars"
-name = "Ars Technica"
-url = "https://feeds.arstechnica.com/arstechnica/index"
-kind = "rss"
-lang = "en"
-enabled = true
-rules = ""
-
-[[sources]]
-id = "cnn"
-name = "CNN Tech"
-url = "http://rss.cnn.com/rss/cnn_tech.rss"
-kind = "rss"
-lang = "en"
-enabled = true
-rules = ""
-
-[[sources]]
-id = "entrepreneur"
-name = "Entrepreneur"
-url = "https://www.entrepreneur.com/latest.rss"
-kind = "rss"
-lang = "en"
-enabled = true
-rules = ""
-
-[[sources]]
-id = "golem"
-name = "Golem.de"
-url = "https://rss.golem.de/rss.php?feed=RSS2.0"
-kind = "rss"
-lang = "de"
-enabled = true
-rules = "Exclude \"g+\" paid content and advertising."
-
-[[sources]]
-id = "handelsblatt"
-name = "Handelsblatt Technologie"
-url = "https://www.handelsblatt.com/contentexport/feed/technologie"
-kind = "rss"
-lang = "de"
-enabled = true
-rules = ""
-
-[[sources]]
-id = "heise"
-name = "Heise Online"
-url = "https://www.heise.de/rss/heise-atom.xml"
-kind = "rss"
-lang = "de"
-enabled = true
-rules = "Exclude \"heise-Angebot\" and advertising."
-
-[[sources]]
-id = "malaga"
-name = "Malaga.es Noticias"
-url = "https://www.malaga.es/noticias/?cache=68088"
-kind = "html"
-lang = "es"
-enabled = true
-rules = ""
-
-[[sources]]
-id = "ntv"
-name = "NTV Wirtschaft"
-url = "https://www.n-tv.de/wirtschaft/rss"
-kind = "rss"
-lang = "de"
-enabled = true
-rules = ""
-
-[[sources]]
-id = "wired"
-name = "Wired"
-url = "https://www.wired.com/feed/rss"
-kind = "rss"
-lang = "en"
-enabled = true
-rules = ""
+[plugins]
+# Relative to this configuration file; trusted local Python code only.
+directory = "source_plugins"

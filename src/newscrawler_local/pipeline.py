@@ -20,10 +20,9 @@ from newscrawler_local.repository import Repository
 from newscrawler_local.runtime.deadline import Deadline
 from newscrawler_local.runtime.locking import exclusive
 from newscrawler_local.settings import Settings
+from newscrawler_local.sources.dispatcher import PreparedSource, prepare, revisions
 from newscrawler_local.sources.http import fetch
-from newscrawler_local.sources.malaga import parse_malaga
 from newscrawler_local.sources.registry import SourceConfig
-from newscrawler_local.sources.rss import parse_rss
 
 
 def load_profile(settings: Settings, config: Path) -> str:
@@ -50,6 +49,7 @@ def crawl(
     settings: Settings,
     client: httpx.Client,
     deadline: Deadline,
+    parser: PreparedSource,
 ) -> tuple[int, int]:
     previous = repo.one("SELECT * FROM sources WHERE id=?", (source.id,)) or {}
     headers = {"User-Agent": "NewsCrawlerLocal/0.1 (+local personal news reader)"}
@@ -70,8 +70,10 @@ def crawl(
             if data is None:
                 repo.source_result(run_id, source.id, 0, None, response_headers)
                 return 0, 0
-            articles = (parse_malaga if source.kind == "html" else parse_rss)(
-                data, source, settings.http.max_articles_per_source
+            articles = parser.parse(
+                data,
+                settings.http.max_articles_per_source,
+                base_url=response_headers.get("_response_url"),
             )
             new = 0
             for article in articles:
@@ -112,7 +114,15 @@ def run_pipeline(
     if source_ids and set(source_ids) - sources.keys():
         raise AppError("Unbekannte oder deaktivierte Quelle.", category="configuration", code=2)
     if not sources:
-        raise AppError("Keine Quellen aktiviert.", category="configuration", code=2)
+        raise AppError(
+            "Keine Quellen aktiviert. Quellen in config.toml ergänzen; "
+            "Beispiele unter source_templates/.",
+            category="configuration",
+            code=2,
+        )
+    directory = settings.resolve(settings.plugins.directory, config)
+    prepared = {key: prepare(source, directory) for key, source in sources.items()}
+    parser_revisions = revisions(settings.sources, prepared, directory)
     with exclusive(data), Repository(data / "newscrawler.sqlite3") as repo:
         repo.recover()
         if resume_id:
@@ -137,7 +147,7 @@ def run_pipeline(
             last_cleanup
         ) >= timedelta(days=7):
             cleanup(repo, settings, config, dry_run=False)
-        repo.register_sources(settings.sources)
+        repo.register_sources(list(sources.values()), parser_revisions=parser_revisions)
         run_id = repo.start_run(request_id, trigger, fingerprint(settings.model_dump()))
         result = RunResult(run_id=run_id)
         logging.info("run=%s started sources=%d", run_id, len(sources))
@@ -159,6 +169,7 @@ def run_pipeline(
                 {
                     "profile": profile,
                     "rules": {s.id: s.rules for s in settings.sources},
+                    "parsers": parser_revisions,
                     "model": settings.inference.model,
                     "model_revision": settings.inference.model_revision,
                     "reasoning_effort": settings.inference.reasoning_effort,
@@ -177,7 +188,9 @@ def run_pipeline(
                     for source in sources.values():
                         deadline.remaining()
                         try:
-                            fetched, new = crawl(repo, run_id, source, settings, http, deadline)
+                            fetched, new = crawl(
+                                repo, run_id, source, settings, http, deadline, prepared[source.id]
+                            )
                             result.counts.fetched += fetched
                             result.counts.new += new
                             logging.info(

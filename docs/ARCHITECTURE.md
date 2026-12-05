@@ -9,7 +9,7 @@ Die Root-Struktur ist in [ADR 0001](adr/0001-python-package-at-repository-root.m
 | --- | --- |
 | `cli.py`, `settings.py`, `paths.py` | Bootstrap, TOML/Pydantic, explizite Überschreibungen und absolute lokale Pfade |
 | `models.py`, `repository.py`, `migrations/` | Reine Verträge, SQLite-Transaktionen, Schema-ID/-Version/-Prüfsumme |
-| `sources/` | Explizite Registry, begrenzter HTTP-Transport und reine Feed-/Málaga-Parser |
+| `sources/` | Generischer Dispatcher, begrenzter HTTP-Transport, RSS-/Atom-/HTML-Parser und private Plugins |
 | `inference/`, `evaluation.py`, `refinement.py` | Ein Strata-Client, strenge JSON-Verträge, Profil-/Promptfingerprint und Kuratierung |
 | `pipeline.py` | Gemeinsamer restartfähiger Anwendungsfall |
 | `delivery/`, `templates/` | Snapshot-Rendering, atomare Exporte, persistierte SMTP-Outbox |
@@ -81,3 +81,26 @@ jüngste verpasste Termin nachgeholt. Der erste Service-Start setzt einen Cursor
 Im Hermes-Modus läuft kein App-Scheduler. Ein eigenständiger Standardbibliotheks-Wrapper
 überprüft JSON und Exit-Code, bleibt ohne Digest still und normalisiert Exit 20.
 Hermes übernimmt Berichterstattung, nicht die fachliche Neubewertung.
+
+## Quellentypen und private Konfiguration
+
+Quellen sind standardmäßig leer. `config.toml` enthält die konkrete Auswahl;
+`source_plugins/` neben der Konfiguration enthält ausdrücklich benannte private
+Python-Parser. Beide bleiben außerhalb der Paketressourcen und von Git ignoriert.
+Neutrale Vorlagen liegen als Paketressourcen vor und werden von `init` ohne
+Überschreiben vorhandener Dateien nach `source_templates/` kopiert.
+
+Der Dispatcher verarbeitet `rss`, `html` und `plugin`; die Pipeline enthält keine
+Anbieterverzweigungen. HTML nutzt konfigurierbare CSS-Selektoren. Private Parser
+implementieren `parse(content: bytes, source: SourceConfig, limit: int) -> list[Article]`.
+Sie erhalten die Antwortbytes des gemeinsamen HTTP-Transports und sind vertrauenswürdiger
+lokaler Code, keine Sandbox. Nur ausgewählte aktivierte Plugins werden ausgeführt;
+`doctor` prüft Lesbarkeit/Fingerprint, ohne sie zu importieren.
+
+Quellenkonfiguration und exakte Plugin-Bytes gehen in den Parserfingerprint ein.
+Geänderte Parser invalidieren HTTP-Validatoren und den Bewertungsfingerprint;
+Inhaltsidentität, bereits ausgegebene Artikel und Datenbankhistorie bleiben erhalten.
+Für den übergreifenden Bewertungsfingerprint werden auch aktivierte, nicht ausgewählte
+Plugins gelesen, aber nicht ausgeführt. Fehlende nicht ausgewählte Plugins blockieren
+einen gezielten Lauf nicht. Selektoren und Plugin-Code sind nie Bestandteil normaler
+Fehlermeldungen. Details: [Quellen und Plugins](SOURCES.md).

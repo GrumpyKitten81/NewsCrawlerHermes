@@ -45,6 +45,12 @@ def service(settings: Settings, config: Path, stop: Event | None = None) -> None
             category="configuration",
             code=2,
         )
+    if not any(source.enabled for source in settings.sources):
+        raise AppError(
+            "Keine Quellen aktiviert. Quellen in config.toml ergänzen.",
+            category="configuration",
+            code=2,
+        )
     stop = stop or Event()
     data = settings.data_path(config)
     previous_handlers = {}

@@ -1,9 +1,35 @@
-"""Explicit, stable source definitions adapted from ../NewsCrawler/plugins."""
+"""Source contracts only: concrete URLs and rules belong in private configuration."""
 
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from bs4 import BeautifulSoup
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from soupsieve import SelectorSyntaxError
+
+
+class HTMLConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    item_selector: str
+    title_selector: str
+    link_selector: str
+    content_selector: str | None = None
+    date_selector: str | None = None
+    date_attribute: str = Field(default="datetime", min_length=1)
+
+    @field_validator(
+        "item_selector", "title_selector", "link_selector", "content_selector", "date_selector"
+    )
+    @classmethod
+    def valid_selector(cls, value: str | None) -> str | None:
+        if value is not None:
+            if not value.strip():
+                raise ValueError("CSS selectors must not be empty")
+            try:
+                BeautifulSoup("", "html.parser").select(value)
+            except SelectorSyntaxError as exc:
+                raise ValueError("Invalid CSS selector") from exc
+        return value
 
 
 class SourceConfig(BaseModel):
@@ -11,49 +37,30 @@ class SourceConfig(BaseModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")
     name: str
     url: str
-    kind: Literal["rss", "html"] = "rss"
+    kind: Literal["rss", "html", "plugin"] = "rss"
     lang: str = "en"
     enabled: bool = True
     rules: str = ""
+    html: HTMLConfig | None = None
+    plugin: str | None = Field(default=None, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    options: dict[str, JsonValue] = Field(default_factory=dict)
 
     @field_validator("url")
     @classmethod
     def valid_url(cls, value: str) -> str:
         url = urlsplit(value)
         if url.scheme not in {"http", "https"} or not url.hostname or url.username or url.password:
-            raise ValueError("a public HTTP(S) feed URL without credentials is required")
+            raise ValueError("an HTTP(S) source URL without credentials is required")
         return value
 
-
-def default_sources() -> list[SourceConfig]:
-    rows = [
-        ("ars", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index", "en"),
-        ("cnn", "CNN Tech", "http://rss.cnn.com/rss/cnn_tech.rss", "en"),
-        ("entrepreneur", "Entrepreneur", "https://www.entrepreneur.com/latest.rss", "en"),
-        ("golem", "Golem.de", "https://rss.golem.de/rss.php?feed=RSS2.0", "de"),
-        (
-            "handelsblatt",
-            "Handelsblatt Technologie",
-            "https://www.handelsblatt.com/contentexport/feed/technologie",
-            "de",
-        ),
-        ("heise", "Heise Online", "https://www.heise.de/rss/heise-atom.xml", "de"),
-        ("malaga", "Malaga.es Noticias", "https://www.malaga.es/noticias/?cache=68088", "es"),
-        ("ntv", "NTV Wirtschaft", "https://www.n-tv.de/wirtschaft/rss", "de"),
-        ("wired", "Wired", "https://www.wired.com/feed/rss", "en"),
-    ]
-    rules = {
-        "heise": 'Exclude "heise-Angebot" and advertising.',
-        "golem": 'Exclude "g+" paid content and advertising.',
-    }
-    return [
-        SourceConfig(
-            id=i,
-            name=n,
-            url=u,
-            lang=language,
-            kind="html" if i == "malaga" else "rss",
-            rules=rules.get(i, ""),
-        )
-        for i, n, u, language in rows
-    ]
+    @model_validator(mode="after")
+    def parser_configuration(self) -> "SourceConfig":
+        if self.kind == "html" and self.html is None:
+            raise ValueError("HTML sources require selectors")
+        if self.kind != "html" and self.html is not None:
+            raise ValueError("HTML selectors require kind=html")
+        if self.kind == "plugin" and self.plugin is None:
+            raise ValueError("Plugin sources require a plugin name")
+        if self.kind != "plugin" and (self.plugin is not None or self.options):
+            raise ValueError("Plugin settings require kind=plugin")
+        return self

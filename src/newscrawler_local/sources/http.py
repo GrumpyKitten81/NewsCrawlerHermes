@@ -19,7 +19,7 @@ def fetch(
             "GET", url, headers=headers, timeout=min(timeout, deadline.remaining())
         ) as response:
             if response.status_code == 304:
-                return None, dict(response.headers)
+                return None, {**dict(response.headers), "_response_url": str(response.url)}
             response.raise_for_status()
             body = bytearray()
             for chunk in response.iter_bytes():
@@ -27,7 +27,7 @@ def fetch(
                 body.extend(chunk)
                 if len(body) > max_bytes:
                     raise AppError("Quelle überschreitet das Größenlimit.", category="source_size")
-            return bytes(body), dict(response.headers)
+            return bytes(body), {**dict(response.headers), "_response_url": str(response.url)}
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         retryable = status == 429 or status >= 500

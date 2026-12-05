@@ -104,7 +104,9 @@ def test_service_lock_and_graceful_stop_are_real_processes(app):
 
     settings, config = app
     config.write_text(
-        'mode = "service"\n[storage]\ndata_dir = ' + repr(str(settings.data_path(config))) + "\n"
+        'mode = "service"\n[storage]\ndata_dir = '
+        + repr(str(settings.data_path(config)))
+        + '\n[[sources]]\nid="test"\nname="Test"\nurl="https://example.test/feed"\n'
     )
     command = [
         sys.executable,

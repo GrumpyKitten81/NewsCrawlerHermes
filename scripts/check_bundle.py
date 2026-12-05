@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from check_source_installation import check_sources
+
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
@@ -42,6 +44,7 @@ def main() -> None:
         assert check["status"] == "succeeded"
         assert (work / "data" / "newscrawler.sqlite3").is_file()
         assert (work / "profile.txt").is_file()
+        check_sources(app, work)
         print("Frozen entry point, configuration, profile, timezone and SQL resources verified.")
 
 

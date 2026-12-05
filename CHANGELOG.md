@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Anbieter-Defaults und anbieterspezifische Regeln entfernt; Quellen sind standardmäßig leer.
+- Generische HTML-Extraktion per CSS und ausdrücklich konfigurierte private Python-Parser.
+- Neutrale Quellenvorlagen, ignorierte lokale Pluginordner und Parserfingerprints für Cache-Invalidierung.
+- Individuelle Quellenentfernung entfernt keine Unterstützung für den jeweiligen Quellentyp.
+- Bestehende explizite Quellenlisten und lokale Daten bleiben erhalten; keine Datenbankmigration nötig.
 - Digest-Branding in HTML, Markdown und SMTP-Betreff klar als NewsCrawler Hermes
   (lokal) gekennzeichnet, getrennt von der Azure-Version.
 - MIT-Lizenz, Paket-Lizenzmetadaten und GitHub-Issue-Meldeweg ergänzt.

@@ -1,0 +1,14 @@
+# Remove sources = [] from config.toml before adding the first [[sources]] block.
+# Copy custom_site.py.example to source_plugins/custom_site.py before enabling.
+[[sources]]
+id = "demo_plugin"
+name = "Example private parser"
+url = "https://example.test/custom-news/"
+kind = "plugin"
+plugin = "custom_site"
+lang = "en"
+enabled = false
+rules = ""
+[sources.options]
+# Optional private parser parameters, e.g. a site-specific category.
+category = "technology"

@@ -40,3 +40,7 @@ output/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Operator-owned parser code and generated example copies
+source_plugins/
+/source_templates/

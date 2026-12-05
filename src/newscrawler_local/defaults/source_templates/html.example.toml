@@ -1,0 +1,17 @@
+# Remove sources = [] from config.toml before adding the first [[sources]] block.
+# Static HTML only. Change selectors and URL in your private config.toml.
+[[sources]]
+id = "demo_html"
+name = "Example website"
+url = "https://example.test/news/"
+kind = "html"
+lang = "en"
+enabled = false
+rules = ""
+[sources.html]
+item_selector = "article"
+title_selector = "h2"
+link_selector = "h2 a[href]"
+content_selector = ".summary"
+date_selector = "time[datetime]"
+date_attribute = "datetime"

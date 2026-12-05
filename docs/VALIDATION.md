@@ -37,16 +37,13 @@ bleiben dabei unverändert. Keine stille Parameterentfernung und kein Cloud-Fall
 
 Alle acht RSS-/Atom-Quellen antworteten beim Live-Abruf erfolgreich. Je zwei echte
 Einträge wurden als Offline-Fixtures mit Herkunft und SHA-256 abgelegt.
-Málaga antwortete mit HTTP 403. Der Parser wurde anhand mehrerer gezielt
-konstruierter Artikelblöcke geprüft; ein aktueller erfolgreicher Málaga-Liveabruf
-ist damit nicht nachgewiesen. Die App umgeht die Zugangssperre nicht und zeigt den
-Quellenfehler an.
+Die frühere HTML-Quelle Málaga (HTTP 403 / nicht erreichbar) ist entfernt; der
+aktuelle Stand nutzt nur noch die acht Feeds.
 
 Ein begrenzter Live-Lauf bewertete 16 echte Artikel, wählte sieben aus und erzeugte
 HTML, Markdown und JSON. Nach einem während der Entwicklung gefundenen Templatefehler
 wurde der Export ohne erneuten Crawl oder Inferenz aus dem Snapshot wiederhergestellt.
-Ein anschließender frischer Kontrolllauf exportierte denselben Umfang erfolgreich,
-mit Málaga als sichtbar gemeldetem Teilausfall.
+Ein anschließender frischer Kontrolllauf exportierte denselben Umfang erfolgreich.
 
 ## Regulärer Datenumfang
 
@@ -82,8 +79,8 @@ verändert.
   die Zustandsmaschine wurde mit Fake-SMTP geprüft, es wurde keine Mail versendet.
 - Hermes Agent v0.23.5: installierte Version und Cron-Optionen geprüft; Wrapper und
   Generator getestet. Der Wrapper wurde auch direkt gegen die konfigurierte App
-  ausgeführt: Der wiederholte Abruf erzeugte keinen doppelten Digest und meldete
-  den Málaga-Quellenfehler mit Exit 10. Kein Cronjob wurde angelegt oder aktiviert.
+  ausgeführt: Der wiederholte Abruf erzeugte keinen doppelten Digest. Kein Cronjob
+  wurde angelegt oder aktiviert.
 - Windows-/Linux-Bundles und echte Dienstinstallation; Reboot, Sleep/Wake,
   Betrieb vor Login und parallele Nutzung von Strata durch Hermes.
 - Signierung/Notarisierung, definierter Betreiberkontakt und externe Backup-Aufbewahrung.
@@ -111,3 +108,38 @@ und Push Protection vor dem öffentlichen Betrieb in GitHub kontrollieren; es
 werden keine kostenpflichtigen privaten Sicherheitsprodukte automatisch aktiviert.
 Zum Prüfzeitpunkt waren keine Actions-Artefakte vorhanden. Die eingesehenen Logs
 enthielten Runnerpfade und maskierte GitHub-Tokens, keine erkennbaren Klartextschlüssel.
+
+## Generische Quellentypen und private Parser (2026-12-05)
+
+Dieser Umbau ersetzt die frühere öffentliche Anbieterauswahl durch leere Defaults.
+Die oben beschriebenen Live-Prüfungen sind historische Nachweise; sie beschreiben
+keine aktivierten Quellen einer Neuinstallation.
+
+- Ruff, Formatprüfung und Mypy erfolgreich; 126 Standardtests unter Python 3.12.14
+  auf macOS erfolgreich, ohne Netzwerkzugriff im Testprozess.
+- RSS-/Atom-Fälle, mehrere statische HTML-Layouts, CSS-Validierung, relative und
+  unsichere Links, fehlende Felder und sichtbare Quellenfehler geprüft.
+- Private Parser aus externen Verzeichnissen, explizite Verzeichniskonfiguration,
+  fehlende Dateien, Import-/Parserfehler, ungültige Rückgaben und nicht ausgeführte
+  deaktivierte/unselektierte Plugins geprüft. Code- und Selektoränderungen setzen
+  HTTP-Validatoren und den Bewertungsfingerprint zurück.
+- Frische Initialisierung enthält keine Quellen. Deaktivierte Vorlagen werden
+  exportiert; bestehende Konfigurationen, Profile und Vorlagen werden erhalten.
+  `sources list` ist leer, `run` und `serve` ohne aktive Quellen liefern Exit 2.
+- Wheel und Quelldistribution gebaut. Wheel in frischer Umgebung außerhalb des
+  Checkouts installiert; native macOS-arm64-Anwendung ebenfalls außerhalb des
+  Checkouts geprüft. Beide verarbeiteten je eine synthetische HTML- und Pluginquelle
+  einschließlich Bewertung und Digestexport; Wiederholung erzeugte keinen Digest.
+  Dazu lief nur ein temporärer Loopback-Server mit erfundenen Nachrichten und
+  Inferenzantworten. Keine echte Quelle, Strata-Instanz oder SMTP-Zustellung benutzt.
+- Paketarchive enthalten die neutralen Vorlagen, keine privaten Konfigurationen,
+  Profile oder `source_plugins/`. Generierte lokale Vorlagen und Standardplugins
+  sind von Git ausgeschlossen.
+- Prüfsummen bestätigen unveränderte lokale `config.toml`, `profile.txt` und das
+  historische Konzept. Die acht vorhandenen RSS-Quellen bestehen weiterhin und
+  validieren gegen das neue Schema. Lokale Datenbanken wurden durch den Umbau nicht verändert oder
+  migriert. Málaga wurde nicht neu konfiguriert; die Git-Historie blieb unverändert.
+
+Windows-/Linux-Bundles sind mit diesem Umbau noch nicht lokal geprüft.
+Webseitenunterstützung umfasst statisches HTML; JavaScript-Ausführung, Pagination
+und Volltextabruf sind weiterhin nicht implementiert.

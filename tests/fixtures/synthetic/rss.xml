@@ -3,17 +3,17 @@
   <channel>
     <title>Synthetic fixture</title>
     <item>
-      <guid>synthetic-wired-1</guid>
+      <guid>synthetic-demo-1</guid>
       <title>Synthetic robotics update 1</title>
-      <link>https://example.test/wired/1</link>
-      <description>&lt;p&gt;Fictional software research for parser testing.&lt;/p&gt;</description>
+      <link>https://example.test/demo/1</link>
+      <description>&lt;p&gt;Fictional software research for pdemoer testing.&lt;/p&gt;</description>
       <pubDate>Fri, 02 Jan 2026 10:00:00 +0000</pubDate>
     </item>
     <item>
-      <guid>synthetic-wired-2</guid>
+      <guid>synthetic-demo-2</guid>
       <title>Synthetic robotics update 2</title>
-      <link>https://example.test/wired/2</link>
-      <description>&lt;p&gt;Fictional software research for parser testing.&lt;/p&gt;</description>
+      <link>https://example.test/demo/2</link>
+      <description>&lt;p&gt;Fictional software research for pdemoer testing.&lt;/p&gt;</description>
       <pubDate>Fri, 02 Jan 2026 10:00:00 +0000</pubDate>
     </item>
   </channel>

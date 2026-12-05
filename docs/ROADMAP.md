@@ -7,7 +7,7 @@ ist von vorhandener Hardware, Diensten und einem manuell bewerteten Datensatz ab
 | --- | --- | --- |
 | P0 Inferenznachweis | Explizite Schlüsselquellen, doctor, Modelle und JSON-Completion | 100 reale manuell bewertete Artikel, Qualität und p95-Benchmark |
 | P1 Persistenz | Konfiguration, CLI, Artikelversionen, SQLite-Schema, OS-Locks, Status | Langzeitbetrieb auf jeder Zielplattform |
-| P2 Quellen | Alle neun Quellen, Profil und Sonderregeln, Parser-Fixtures | Málaga-Livezutritt (beobachtet: HTTP 403), weitere Strukturänderungen |
+| P2 Quellen | Generische RSS-/Atom-/HTML-Parser, private Plugins und neutrale Vorlagen | Individuelle Quellenkonfiguration und Strukturänderungen |
 | P3 Bewertung | Gemeinsamer Strata-Adapter, Batching, ID-/Typverträge, Wiederaufnahme | Fachliche Präzision/Recall gegen Referenzset |
 | P4 Ausgabe | Persistente Snapshots, HTML/Markdown/JSON, SMTP-Outbox und Retry | Echte SMTP-Zustellung mit freigegebenem Testempfänger |
 | P5 Service | Persistente Slots, DST, Catch-up, Stop/Timeout und Heartbeat | Reboot, Sleep/Wake und Strata-Verfügbarkeit vor Login pro OS |

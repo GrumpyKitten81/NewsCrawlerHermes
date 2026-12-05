@@ -2,16 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Synthetic fixture</title>
   <entry>
-    <id>urn:synthetic:heise:1</id>
+    <id>urn:synthetic:demo:1</id>
     <title>Synthetic robotics update 1</title>
-    <link href="https://example.test/heise/1" />
+    <link href="https://example.test/demo/1" />
     <summary type="html">&lt;p&gt;Fictional software research for parser testing.&lt;/p&gt;</summary>
     <updated>2026-01-02T10:00:00Z</updated>
   </entry>
   <entry>
-    <id>urn:synthetic:heise:2</id>
+    <id>urn:synthetic:demo:2</id>
     <title>Synthetic robotics update 2</title>
-    <link href="https://example.test/heise/2" />
+    <link href="https://example.test/demo/2" />
     <summary type="html">&lt;p&gt;Fictional software research for parser testing.&lt;/p&gt;</summary>
     <updated>2026-01-02T10:00:00Z</updated>
   </entry>
