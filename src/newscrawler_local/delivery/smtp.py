@@ -27,7 +27,7 @@ def send_delivery(repo: Repository, delivery: Record, deadline: Deadline) -> Non
     message = EmailMessage(policy=SMTP)
     message["From"] = settings.sender
     message["To"] = delivery["recipient"]
-    message["Subject"] = "Dein lokaler News-Digest · " + snapshot["created_at"]
+    message["Subject"] = "NewsCrawler Hermes · Digest · " + snapshot["created_at"]
     message["Message-ID"] = delivery["message_id"]
     message["Date"] = format_datetime(datetime.fromisoformat(snapshot["created_at"]))
     message.set_content(markdown(snapshot))

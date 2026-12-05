@@ -58,7 +58,12 @@ def html(snapshot: Record) -> str:
 
 
 def markdown(snapshot: Record) -> str:
-    lines = ["# Dein News-Digest", "", str(snapshot["created_at"]), ""]
+    lines = [
+        "# Lokaler News-Digest (NewsCrawler Hermes)",
+        "",
+        str(snapshot["created_at"]) + " · nicht die Azure-Version",
+        "",
+    ]
     for item in snapshot["items"]:
         title = re.sub(r"([\\`*_{}\[\]<>#!|])", r"\\\1", plain_text(item["title"], 1000))
         url = canonical_url(item["url"]).replace("<", "%3C").replace(">", "%3E")

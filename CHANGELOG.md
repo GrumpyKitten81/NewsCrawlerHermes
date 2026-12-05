@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Digest-Branding in HTML, Markdown und SMTP-Betreff klar als NewsCrawler Hermes
+  (lokal) gekennzeichnet, getrennt von der Azure-Version.
 - MIT-Lizenz, Paket-Lizenzmetadaten und GitHub-Issue-Meldeweg ergänzt.
 - Echte Feed-Fixtures im aktuellen Stand durch synthetische Daten ersetzt; Historie bleibt erhalten.
 - SQLite-Verbindungen bei Backup/Import und in Tests explizit geschlossen.
