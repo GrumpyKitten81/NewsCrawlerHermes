@@ -7,6 +7,8 @@ name = "newscrawler-local"
 version = "0.2.0"
 description = "Local news curation with Strata and an automation-friendly CLI."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
   "beautifulsoup4>=4.12,<5",
@@ -38,10 +40,10 @@ dev = [
 packages = ["src/newscrawler_local"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/docs", "/README.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/config.example.toml", "/profile.example.txt", "/pyproject.toml", "/uv.lock", "/scripts", "/packaging", "/integrations", "/.github/workflows"]
+include = ["/src", "/tests", "/docs", "/README.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/config.example.toml", "/profile.example.txt", "/pyproject.toml", "/uv.lock", "/LICENSE", "/SECURITY.md", "/scripts", "/packaging", "/integrations", "/.github/workflows"]
 
 [tool.uv]
-required-version = ">=0.12.19,<0.13"
+required-version = ">=0.12.19,<0.14"
 
 [tool.ruff]
 target-version = "py312"

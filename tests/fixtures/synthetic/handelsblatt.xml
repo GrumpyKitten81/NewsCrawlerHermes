@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Synthetic fixture</title>
+    <item>
+      <guid>synthetic-handelsblatt-1</guid>
+      <title>Synthetic robotics update 1</title>
+      <link>https://example.test/handelsblatt/1</link>
+      <description>&lt;p&gt;Fictional software research for parser testing.&lt;/p&gt;</description>
+      <pubDate>Fri, 02 Jan 2026 10:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <guid>synthetic-handelsblatt-2</guid>
+      <title>Synthetic robotics update 2</title>
+      <link>https://example.test/handelsblatt/2</link>
+      <description>&lt;p&gt;Fictional software research for parser testing.&lt;/p&gt;</description>
+      <pubDate>Fri, 02 Jan 2026 10:00:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

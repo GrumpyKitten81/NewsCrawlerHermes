@@ -8,6 +8,7 @@ import json
 import shutil
 import sqlite3
 import uuid
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -31,7 +32,7 @@ def backup(repo: Repository, settings: Settings, config: Path, destination: Path
     temporary = destination.parent / ("." + destination.name + "-" + uuid.uuid4().hex)
     temporary.mkdir(parents=True, mode=0o700)
     try:
-        with sqlite3.connect(temporary / "newscrawler.sqlite3") as target:
+        with closing(sqlite3.connect(temporary / "newscrawler.sqlite3")) as target:
             repo.db.backup(target)
         shutil.copyfile(config, temporary / "config.original.toml")
         shutil.copyfile(settings.profile_path(config), temporary / "profile.txt")
@@ -218,7 +219,7 @@ def import_legacy(repo: Repository, source: Path, *, dry_run: bool, jsonl: bool 
             if line.strip()
         ]
     else:
-        with sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True) as legacy:
+        with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as legacy:
             legacy.row_factory = sqlite3.Row
             columns = {r[1] for r in legacy.execute("PRAGMA table_info(news_articles)")}
             if not {"source", "title", "content", "link", "hash"} <= columns:

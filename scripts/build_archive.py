@@ -16,6 +16,7 @@ def main() -> None:
         f"-{platform.system().lower()}-{platform.machine().lower()}"
     )
     bundle = root / "dist" / "newscrawler-local"
+    shutil.copyfile(root / "LICENSE", bundle / "LICENSE")
     shutil.copytree(root / "docs", bundle / "docs", dirs_exist_ok=True)
     shutil.copytree(
         root / "integrations",

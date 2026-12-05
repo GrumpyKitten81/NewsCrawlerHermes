@@ -183,6 +183,8 @@ class Settings(SettingsModel):
         return self
 
     def resolve(self, value: str, config_path: Path) -> Path:
+        if value.startswith("~") and len(value) > 1 and value[1] not in {"/", chr(92)}:
+            raise ConfigurationError("Benannte Benutzerpfade (~user) werden nicht unterstützt.")
         path = Path(value).expanduser()
         return (path if path.is_absolute() else config_path.resolve().parent / path).resolve()
 
@@ -212,10 +214,7 @@ class Settings(SettingsModel):
         return value
 
     def profile_path(self, config_path: Path) -> Path:
-        path = Path(self.profile.file).expanduser()
-        if not path.is_absolute():
-            path = config_path.resolve().parent / path
-        return path.resolve()
+        return self.resolve(self.profile.file, config_path)
 
 
 def load_settings(path: Path, overrides: dict[str, object] | None = None) -> Settings:

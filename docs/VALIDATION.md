@@ -91,3 +91,23 @@ verändert.
 Die lokale Projektkonfiguration ist initialisiert, SMTP ist deaktiviert und es
 wurde kein Hintergrunddienst oder Zeitplan aktiviert. Verbleibende Freigaben sind
 in der [Roadmap](ROADMAP.md) von der Implementierung getrennt aufgeführt.
+
+## Vorbereitung zur öffentlichen Veröffentlichung
+
+MIT-Lizenz und Lizenzmetadaten ergänzt. Sicherheitsmeldungen erfolgen nach
+Betreiberentscheidung über GitHub Issues, ausschließlich mit bereinigten Daten.
+Die früheren echten Feed-Fixtures wurden im aktuellen Stand durch selbst erstellte
+synthetische RSS-/Atom-Dateien ersetzt. Die Historie bleibt auf ausdrücklichen
+Wunsch unverändert; ältere Commits enthalten die früheren Texte weiterhin.
+
+Die Remote-CI deckte offene SQLite-Verbindungen sowie plattformabhängige
+Testannahmen auf. Backup/Import schließen Verbindungen nun ausdrücklich; Tests
+verwenden native, klar bezeichnete Zielplattformpfade. Neue Remote-Nachweise sind
+am jeweiligen Commit in GitHub Actions zu prüfen.
+
+Dependabot-Warnungen und automatische Sicherheitsupdates sind aktiviert.
+CodeQL ist vorbereitet und läuft bei öffentlicher Sichtbarkeit. Secret Scanning
+und Push Protection vor dem öffentlichen Betrieb in GitHub kontrollieren; es
+werden keine kostenpflichtigen privaten Sicherheitsprodukte automatisch aktiviert.
+Zum Prüfzeitpunkt waren keine Actions-Artefakte vorhanden. Die eingesehenen Logs
+enthielten Runnerpfade und maskierte GitHub-Tokens, keine erkennbaren Klartextschlüssel.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- MIT-Lizenz, Paket-Lizenzmetadaten und GitHub-Issue-Meldeweg ergänzt.
+- Echte Feed-Fixtures im aktuellen Stand durch synthetische Daten ersetzt; Historie bleibt erhalten.
+- SQLite-Verbindungen bei Backup/Import und in Tests explizit geschlossen.
+- Benutzerpfade und Diensttests über Betriebssysteme hinweg konsistent behandelt.
+- CodeQL für öffentliche Repositories vorbereitet und Kompatibilität mit der von Dependabot verwendeten uv-Version hergestellt.
+
 ## 0.2.0 – 2026-12-05
 
 - Lokale Verarbeitung der neun bisherigen Quellen mit individuell konfigurierbarem Profil.

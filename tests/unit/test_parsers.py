@@ -70,8 +70,8 @@ def test_url_identity_preserves_semantics():
 @pytest.mark.parametrize(
     "source", [s for s in default_sources() if s.kind == "rss"], ids=lambda s: s.id
 )
-def test_recorded_real_source_fixtures(source):
-    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "real" / f"{source.id}.xml"
+def test_synthetic_source_fixtures(source):
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "synthetic" / f"{source.id}.xml"
     articles = parse_rss(fixture.read_bytes(), source, 100)
     assert len(articles) == 2
     assert all(a.source_id == source.id and a.title and a.url.startswith("http") for a in articles)

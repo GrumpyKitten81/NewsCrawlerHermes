@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -34,7 +35,7 @@ def test_backup_restore_and_tamper_detection(app, server, tmp_path):
 def test_legacy_import_is_readonly_historical_and_repeatable(app, tmp_path):
     settings, config = app
     legacy = tmp_path / "old.db"
-    with sqlite3.connect(legacy) as db:
+    with closing(sqlite3.connect(legacy)) as db, db:
         db.execute(
             "CREATE TABLE news_articles(source TEXT,title TEXT,content TEXT,link TEXT"
             ",hash TEXT,date_published TEXT,relevant TEXT)"

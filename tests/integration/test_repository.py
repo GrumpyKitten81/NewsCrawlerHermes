@@ -1,6 +1,7 @@
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 
 import pytest
 
@@ -54,7 +55,7 @@ def test_real_process_cannot_acquire_existing_lock(app):
 
 def test_unknown_schema_is_rejected_without_modification(tmp_path):
     path = tmp_path / "unknown.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("PRAGMA user_version=999")
     before = path.read_bytes()
     with pytest.raises(AppError):

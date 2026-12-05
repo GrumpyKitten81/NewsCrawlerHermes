@@ -4,5 +4,3 @@
 *.png binary
 *.jpg binary
 *.ico binary
-# Captured XML fixtures retain source whitespace and their recorded checksums.
-tests/fixtures/real/*.xml -whitespace

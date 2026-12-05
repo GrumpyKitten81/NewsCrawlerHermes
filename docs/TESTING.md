@@ -19,7 +19,7 @@ HTTP-Fakes verwenden `httpx.MockTransport`; Parser laufen gegen gespeicherte Byt
 | Pipeline | Vollständiger Lauf, zweiter identischer Lauf, ID-Deduplikation, 304 mit offenen Bewertungen, Profiländerung, Refiner- und Exportwiederaufnahme |
 | Repository | Echte SQLite-Dateien, Inhaltsversionen, GUID-Identität, Schema-Ablehnung, Integrität und verwaiste Läufe |
 | Prozessmodell | Zweiter echter Prozess am selben Lock; kontrolliertes Beenden eigener Worker bei Stop/Timeout |
-| Parser | Acht reale Feed-Ausschnitte mit Herkunft, RSS/Atom-Fallbacks, Málaga-Mehrfachpermalinks, defekte Antworten, Trackingparameter und Zeitzonenunsicherheit |
+| Parser | Acht synthetische Feed-Ausschnitte ohne Verlagsinhalte, RSS/Atom-Fallbacks, Málaga-Mehrfachpermalinks, defekte Antworten, Trackingparameter und Zeitzonenunsicherheit |
 | Inferenz | Strenge Typen, unbekannte Felder, fremde/fehlende IDs, Authfehler und begrenzte Korrekturversuche |
 | Rendering | Titel-Escaping, Script-/Trackingentfernung, sichere Links, reproduzierbarer Snapshot |
 | SMTP | Akzeptiert, explizit abgelehnt und verlorene DATA-Antwort als unterschiedliche persistierte Zustände |

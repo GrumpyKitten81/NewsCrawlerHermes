@@ -7,7 +7,7 @@ bewertet und zu einem Newsletter kuratiert. Originaltitel bleiben erhalten.
 
 ## Starten
 
-Python 3.12+ und [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.19 bis <0.13:
+Python 3.12+ und [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.19 bis <0.14:
 
 ```sh
 uv sync --locked --dev
@@ -46,7 +46,9 @@ Alternativ kann `api_key_file` eine Datei mit ausschließlich dem Rohschlüssel 
 `api_key_file_variable` dann weglassen. Die dedizierte Umgebungsvariable hat Vorrang.
 Ohne `--config`: `NEWSCRAWLER_CONFIG`, danach das Benutzer-Konfigurationsverzeichnis.
 `paths --json` zeigt effektive Pfade ohne sie anzulegen. Relative Pfade in TOML
-beziehen sich auf die Konfigurationsdatei. Standarddaten liegen in den von
+beziehen sich auf die Konfigurationsdatei. `~` bezeichnet den aktuellen Benutzer;
+benannte Benutzerpfade wie `~anderer-benutzer` werden plattformübergreifend abgewiesen.
+Standarddaten liegen in den von
 `platformdirs` bestimmten Benutzerverzeichnissen, Exporte unter `newsletters/`.
 
 ## Funktionen
@@ -135,3 +137,10 @@ Optionale Commit-Hooks: `uv run --locked pre-commit install`.
 Das unveränderte [Konzept](docs/concept/UMSETZUNGSPLAN_LOKALE_APP.md) ist die fachliche
 Planungsgrundlage. Betriebssystemfreigaben, echte SMTP-Zustellung und das manuell
 bewertete 100-Artikel-Qualitätsset sind eigene Abnahmen; siehe Validierungsbericht.
+
+## Lizenz und Sicherheitsmeldungen
+
+MIT, siehe [LICENSE](LICENSE). Sicherheitsprobleme bitte als
+[GitHub Issue](https://github.com/GrumpyKitten81/NewsCrawlerHermes/issues/new)
+melden; keine Schlüssel, privaten Profile oder unbereinigten Logs veröffentlichen.
+Details stehen in [SECURITY.md](SECURITY.md).

@@ -4,7 +4,7 @@ import subprocess
 import sys
 import threading
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
@@ -73,14 +73,16 @@ def test_generated_services_quote_paths_and_are_valid_xml(tmp_path):
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    app = tmp_path / "Application with spaces" / "crawler"
-    cfg = tmp_path / "Settings with spaces" / "config.toml"
+    app = PurePosixPath("/opt/Application with spaces/crawler")
+    cfg = PurePosixPath("/var/lib/Settings with spaces/config.toml")
     _, systemd = module.generate("linux", app, cfg, tmp_path)
     assert f'"{app}"' in systemd.decode()
     _, mac = module.generate("macos", app, cfg, tmp_path)
     assert plistlib.loads(mac)["ProgramArguments"] == [str(app), "--config", str(cfg), "serve"]
-    _, windows = module.generate("windows", app, cfg, tmp_path)
-    assert ET.fromstring(windows).find("executable").text == str(app)
+    win_app = PureWindowsPath("C:/Application with spaces/crawler.exe")
+    win_config = PureWindowsPath("C:/Settings with spaces/config.toml")
+    _, windows = module.generate("windows", win_app, win_config, tmp_path)
+    assert ET.fromstring(windows).find("executable").text == str(win_app)
 
 
 def test_hermes_executes_real_cli_and_validates_failure_contract(tmp_path):
