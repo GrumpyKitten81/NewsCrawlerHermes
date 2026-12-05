@@ -20,6 +20,7 @@ build/
 !.env.example
 config.toml
 profile.txt
+.azure.config.json
 data/
 logs/
 backups/
