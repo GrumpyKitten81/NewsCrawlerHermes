@@ -5,28 +5,70 @@ produktiver Einrichtung festlegen. Strata wird separat betrieben und von dieser
 App weder gestartet noch beendet. Alle Datenverzeichnisse müssen auf lokalem
 Datenträger liegen, außerhalb synchronisierter Cloud-/Netzlaufwerke.
 
-## Einrichtung und Prüfung
+## Voraussetzungen und Installation
+
+Benötigt werden Python 3.12+ und
+[uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.19 bis <0.14.
+Für Bewertung und Kuratierung eine lokale Strata-Instanz mit geladenem Modell
+bereitstellen; der Standardendpunkt ist `http://127.0.0.1:8080/v1`.
+
+Im Checkout die gelockten Abhängigkeiten installieren und initialisieren:
 
 ```sh
 uv sync --locked --dev
-uv run --locked newscrawler-local --config ./config.toml --data-dir ./data init --strata-env-file ~/.hermes/.env --strata-key-name STRATA_API_KEY
-uv run --locked newscrawler-local --config ./config.toml config check --json
-uv run --locked newscrawler-local --config ./config.toml doctor --inference --json
-uv run --locked newscrawler-local --config ./config.toml run --once --delivery none --json
+uv run --locked newscrawler-local --config ./config.toml --data-dir ./data init
 ```
 
-`init` liefert ein neutrales Beispielprofil aus. Das persönliche Interessenprofil
-ausschließlich in der nicht versionierten `profile.txt` pflegen.
-`init` erhält vorhandene Dateien; nachträgliche Änderungen an Schlüsselreferenz,
-Profil, Quellen oder Datenpfad bewusst in `config.toml` vornehmen. Dateirechte auf
-Secret-Quelle, Konfiguration, Daten und Backups auf den jeweiligen Benutzer/Dienst
-begrenzen. Die App legt neue Nutzverzeichnisse mit 0700 und private Dateien mit
-restriktiven Rechten an, soweit das Betriebssystem diese Modi unterstützt.
+`init` legt Konfiguration, Beispielprofil und SQLite-Datenbank sowie deaktivierte
+Quellenvorlagen unter `source_templates/` und den privaten Ordner `source_plugins/`
+an. Bestehende Dateien werden erhalten. Persönliche Interessen ausschließlich in
+der nicht versionierten `profile.txt` pflegen und die Quellen wie unten beschrieben
+einrichten. Das unveränderte Beispielprofil ist vor dem ersten Lauf anzupassen.
 
-`doctor` prüft Profil und SQLite-Integrität sowie Strata-Health. Mit `--inference`
-kommen authentifizierte Modellliste und eine kleine Completion hinzu. Ein Erfolg
-bestätigt die konfigurierte Antwortvalidierung, keine fachliche Modellqualität oder
-serverseitig erzwungene JSON-Grammatik. Dafür das Referenzset gesondert bewerten.
+Explizite Pfad- und Modelloptionen von `init` werden nur in einer **neuen**
+Konfiguration gespeichert. Nachträgliche Änderungen an Profil, Quellen oder
+Datenpfaden in `config.toml` vornehmen.
+
+## Schlüssel und Konfiguration
+
+Den Strata-Schlüssel als `NEWSCRAWLER_STRATA_API_KEY` in der Prozessumgebung
+bereitstellen oder eine ausdrücklich ausgewählte Datei referenzieren.
+Bei einer neuen Installation kann die Initialisierung beispielsweise so erfolgen:
+
+```sh
+uv run --locked newscrawler-local --config ./config.toml --data-dir ./data init --strata-env-file ~/.hermes/.env --strata-key-name STRATA_API_KEY
+```
+
+Bei vorhandener Konfiguration die Referenz manuell im bestehenden
+`[inference]`-Abschnitt ergänzen:
+
+```toml
+[inference]
+api_key_file = "~/.hermes/.env"
+api_key_file_variable = "STRATA_API_KEY"
+```
+
+Die Datei wird nur für den gewählten Schlüssel gelesen, nie ausgeführt, kopiert
+oder vollständig in die Umgebung geladen. Für eine Datei mit ausschließlich dem
+Rohschlüssel `api_key_file_variable` weglassen. Die dedizierte Umgebungsvariable
+hat Vorrang. `.env` wird nicht automatisch geladen.
+
+Dateirechte auf Secret-Quelle, Konfiguration, Daten und Backups auf den jeweiligen
+Benutzer/Dienst begrenzen. Neue Nutzverzeichnisse erhalten 0700 und private Dateien
+restriktive Rechte, soweit das Betriebssystem diese Modi unterstützt.
+
+Priorität: globale CLI-Optionen → explizite `NEWSCRAWLER_*`-Variablen → TOML → Defaults.
+Unterstützte Überschreibungen: `NEWSCRAWLER_MODE`, `NEWSCRAWLER_TIMEZONE`,
+`NEWSCRAWLER_DATA_DIR`, `NEWSCRAWLER_PROFILE_FILE`, `NEWSCRAWLER_STRATA_BASE_URL`,
+`NEWSCRAWLER_STRATA_MODEL`. Der Endpunkt
+muss eine Loopback-Adresse sein; WSL-/Remote-Betrieb ist separat einzurichten.
+
+Ohne `--config` gilt `NEWSCRAWLER_CONFIG`, danach das Benutzer-Konfigurationsverzeichnis.
+`paths --json` zeigt effektive Pfade, ohne sie anzulegen. Relative Pfade in TOML
+beziehen sich auf die Konfigurationsdatei. `~` bezeichnet den aktuellen Benutzer;
+benannte Benutzerpfade wie `~anderer-benutzer` werden plattformübergreifend abgewiesen.
+Standarddaten liegen in den von `platformdirs` bestimmten Benutzerverzeichnissen,
+Exporte unter `newsletters/`.
 
 ## Quellen vor dem ersten Lauf konfigurieren
 
@@ -43,6 +85,56 @@ Statisches HTML wird ohne Browser verarbeitet; JavaScript-Rendering, Pagination
 und automatischer Volltextabruf sind nicht implementiert.
 
 Vollständige Beispiele und Fehlerbehandlung: [Quellen und Plugins](SOURCES.md).
+
+## Ersten Lauf prüfen
+
+Nach Anpassung von Profil und Quellen sowie Einrichtung der Schlüsselreferenz:
+
+```sh
+uv run --locked newscrawler-local --config ./config.toml config check --json
+uv run --locked newscrawler-local --config ./config.toml doctor --inference --json
+uv run --locked newscrawler-local --config ./config.toml run --once --delivery none --json
+uv run --locked newscrawler-local --config ./config.toml results --latest --format markdown
+```
+
+`config check` validiert lokal ohne Netzwerk. `doctor` prüft Profil,
+SQLite-Integrität und Strata-Health; mit `--inference` zusätzlich die authentifizierte
+Modellliste und eine kleine Completion. Das bestätigt die konfigurierte
+Antwortvalidierung, keine fachliche Modellqualität oder serverseitig erzwungene
+JSON-Grammatik. Dafür das Referenzset gesondert bewerten.
+
+## CLI-Referenz
+
+Globale Optionen stehen **vor** dem Unterbefehl. Die komplette Hilfe enthält die Details:
+
+```sh
+uv run --locked newscrawler-local --help
+```
+
+| Befehl | Wirkung |
+| --- | --- |
+| `init` | Konfiguration, Profil, Datenbank anlegen |
+| `config check --json` | TOML und Schema ohne Netzwerk prüfen |
+| `doctor --inference --json` | Profil, Integrität, Health, Modellliste und Completion prüfen |
+| `run --once --json` | Vollständigen Lauf ausführen |
+| `run --once --source meine_quelle --delivery none --request-id my-id --json` | Auf Quelle begrenzen, Versand auslassen, Auftrag identifizieren |
+| `resume --run-id <id> --json` | Offene Verarbeitung ohne erneuten Crawl fortsetzen |
+| `serve` | Scheduler im Vordergrund; benötigt `mode="service"` |
+| `status --json` / `status --run-id <id> --json` / `sources list --json` | Persistierten Zustand lesen |
+| `results --latest --format markdown` | Fertigen Digest ausgeben |
+| `results --id <id> --format html --output <verzeichnis> --json` | Snapshot erneut exportieren |
+| `deliveries list --json` / `deliveries flush --json` | Outbox lesen bzw. ausstehende Ausgabe/Zustellung bearbeiten |
+| `deliveries retry --id <id> --json` | Bekannten Fehler erneut zustellen |
+| `cleanup --dry-run --json` | Fällige Aufbewahrung anzeigen |
+| `backup --output <neues-verzeichnis> --json` | Konsistente Sicherung |
+| `restore --from <backup> --output <neues-datenverzeichnis> --json` | Prüfsummen und Integrität prüfen, separat wiederherstellen |
+| `migrate-legacy --from ../NewsCrawler/news_articles.db --dry-run --json` | Altbestand lesend prüfen; ohne Dry-Run historisch importieren |
+| `migrate-legacy --from export.jsonl --jsonl --json` | Cosmos-Dokumentexport lokal importieren |
+
+Mit `--json`: ein JSON-Dokument auf stdout, Diagnose auf stderr. Hilfe und
+Argparse-Nutzungsfehler sind normale CLI-Ausgaben. Exit-Codes: 0 Erfolg (auch leer),
+2 Konfiguration/Authentifizierung, 10 Teilergebnis, 20 belegt/bereits zugelassener
+Auftrag, 30 Inferenz, 40 Zustellung, 1 sonstiger Fehler.
 
 ## Regulärer Betrieb
 
@@ -144,3 +236,22 @@ Wartung läuft vor einem Verarbeitungslauf höchstens wöchentlich. Vorab mit
 zwölf Monate Identitätsmarker. Offene Bewertungen, nicht exportierte Newsletter und
 nicht bestätigte Zustellungen sind geschützt. Exporte werden nur innerhalb des
 konfigurierten Exportverzeichnisses entfernt. Backups unterliegen eigener Aufbewahrung.
+
+## Qualität und Auslieferung
+
+```sh
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked pytest
+uv build
+uv run --locked python scripts/check_wheel.py
+uv run --locked --group packaging pyinstaller packaging/newscrawler.spec
+```
+
+Standardtests sind offline. CI deckt Python 3.12 auf Linux/macOS/Windows sowie
+3.13/3.14 auf Linux ab. Der manuelle Bundle-Workflow baut auf jedem Zielsystem.
+Optionale Commit-Hooks: `uv run --locked pre-commit install`.
+
+Weitere Details: [Teststrategie](TESTING.md), [Paket- und Bundle-Builds](../packaging/README.md),
+[Validierungsnachweise](VALIDATION.md) und [offene Abnahmen](ROADMAP.md).

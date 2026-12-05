@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- README auf Motivation, Newsletter und erweiterbare Quellen ausgerichtet; technische Anleitungen im Runbook gebündelt.
 - Anbieter-Defaults und anbieterspezifische Regeln entfernt; Quellen sind standardmäßig leer.
 - Generische HTML-Extraktion per CSS und ausdrücklich konfigurierte private Python-Parser.
 - Neutrale Quellenvorlagen, ignorierte lokale Pluginordner und Parserfingerprints für Cache-Invalidierung.
