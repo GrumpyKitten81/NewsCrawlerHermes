@@ -77,10 +77,10 @@ def test_unresolvable_profile_path_is_a_configuration_error(tmp_path: Path):
     assert "Traceback" not in result.stderr
 
 
-def test_unimplemented_processing_is_not_reported_as_success(tmp_path: Path):
+def test_processing_requires_initialized_configuration(tmp_path: Path):
     result = invoke(tmp_path, "run", "--once", "--json")
     assert result.returncode == 2
-    assert result.stdout == ""
+    assert json.loads(result.stdout)["status"] == "failed"
 
 
 def test_config_check_is_offline_in_socket_disabled_test_process(
@@ -88,3 +88,29 @@ def test_config_check_is_offline_in_socket_disabled_test_process(
 ):
     assert main(["--config", str(ROOT / "config.example.toml"), "config", "check", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "succeeded"
+
+
+def test_json_contract_is_utf8_even_with_legacy_process_encoding(tmp_path):
+    import os
+
+    config = tmp_path / "config.toml"
+    config.write_text('"配置" = 1', encoding="utf-8")
+    environment = {**os.environ, "PYTHONIOENCODING": "ascii"}
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "newscrawler_local",
+            "--config",
+            str(config),
+            "config",
+            "check",
+            "--json",
+        ],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        timeout=15,
+    )
+    payload = json.loads(result.stdout.decode("utf-8"))
+    assert result.returncode == 2 and "配置" in payload["errors"][0]["message"]

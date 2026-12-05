@@ -1,3 +1,13 @@
-PLATZHALTER: Hier vor dem ersten fachlichen Lauf das persönliche Interessenprofil
-und die ergänzenden Quellenregeln aus dem bisherigen Projekt übernehmen.
-Das ursprüngliche Profil liegt diesem Repository noch nicht bei.
+BEISPIELPROFIL:
+Dieses neutrale Beispiel vor dem produktiven Einsatz an die eigenen Interessen anpassen.
+Das persoenliche Profil gehoert in die nicht versionierte Datei profile.txt.
+
+INTERESSEN:
+- Technologische Innovationen und deren wirtschaftliche Auswirkungen
+- Softwareentwicklung, kuenstliche Intelligenz und Robotik
+- Neue Geschaeftsmodelle und relevante Entwicklungen im Technologiesektor
+
+AUSSCHLUESSE:
+- Werbung, Produktplatzierung und Kaufberatung
+- Allgemeine Meldungen ohne Bezug zu den oben genannten Interessen
+- Wiederholte Berichterstattung ohne neue wesentliche Informationen

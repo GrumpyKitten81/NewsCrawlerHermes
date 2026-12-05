@@ -1,0 +1,18 @@
+CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL, checksum TEXT NOT NULL);
+CREATE TABLE sources(id TEXT PRIMARY KEY, config_json TEXT NOT NULL, etag TEXT, last_modified TEXT, last_success TEXT, last_error TEXT);
+CREATE TABLE runs(id TEXT PRIMARY KEY, request_id TEXT UNIQUE, trigger TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, status TEXT NOT NULL CHECK(status IN ('running','succeeded','partial','failed','interrupted')), config_hash TEXT NOT NULL, result_json TEXT NOT NULL);
+CREATE TABLE run_sources(run_id TEXT NOT NULL REFERENCES runs(id), source_id TEXT NOT NULL REFERENCES sources(id), status TEXT NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, error TEXT, PRIMARY KEY(run_id,source_id));
+CREATE TABLE articles(id TEXT PRIMARY KEY, canonical_key TEXT NOT NULL UNIQUE, source_id TEXT NOT NULL REFERENCES sources(id), current_version TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, historical INTEGER NOT NULL DEFAULT 0, purged INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE article_sources(article_id TEXT NOT NULL REFERENCES articles(id), source_id TEXT NOT NULL REFERENCES sources(id), identity TEXT NOT NULL, original_url TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, PRIMARY KEY(source_id,identity));
+CREATE TABLE article_versions(id TEXT PRIMARY KEY, article_id TEXT NOT NULL REFERENCES articles(id) ON DELETE CASCADE, content_hash TEXT NOT NULL, snapshot_json TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(article_id,content_hash));
+CREATE TABLE evaluations(version_id TEXT NOT NULL REFERENCES article_versions(id) ON DELETE CASCADE, cache_key TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','relevant','irrelevant','error')), attempts INTEGER NOT NULL DEFAULT 0, error TEXT, updated_at TEXT NOT NULL, PRIMARY KEY(version_id,cache_key));
+CREATE TABLE newsletters(id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), status TEXT NOT NULL CHECK(status IN ('ready','rendered','error')), snapshot_json TEXT NOT NULL, paths_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, error TEXT);
+CREATE TABLE newsletter_items(newsletter_id TEXT NOT NULL REFERENCES newsletters(id), article_id TEXT NOT NULL REFERENCES articles(id), version_id TEXT NOT NULL REFERENCES article_versions(id), rank INTEGER NOT NULL, PRIMARY KEY(newsletter_id,article_id));
+CREATE TABLE curations(version_id TEXT NOT NULL REFERENCES article_versions(id) ON DELETE CASCADE, cache_key TEXT NOT NULL, kept INTEGER NOT NULL, newsletter_id TEXT REFERENCES newsletters(id), PRIMARY KEY(version_id,cache_key));
+CREATE TABLE deliveries(id TEXT PRIMARY KEY, newsletter_id TEXT NOT NULL REFERENCES newsletters(id), recipient TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','sending','sent','failed','unknown')), message_id TEXT NOT NULL, smtp_json TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, error TEXT, updated_at TEXT NOT NULL, UNIQUE(newsletter_id,recipient));
+CREATE TABLE runtime_state(key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE imports(fingerprint TEXT PRIMARY KEY, imported_at TEXT NOT NULL, count INTEGER NOT NULL);
+CREATE INDEX evaluation_status ON evaluations(cache_key,status);
+CREATE INDEX articles_last_seen ON articles(last_seen);
+CREATE INDEX deliveries_status ON deliveries(status);
+CREATE INDEX newsletter_article ON newsletter_items(article_id);

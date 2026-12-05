@@ -1,58 +1,83 @@
 # Architektur
 
-## Techstack
+Ein installierbares Python-Paket im `src`-Layout, ein gemeinsamer Verarbeitungskern,
+SQLite und eine maschinenlesbare CLI. Strata und Hermes bleiben extern verwaltet.
+Der lokale Standardpfad benötigt keine Azure-, OpenAI- oder Google-Translate-SDKs.
+Die Root-Struktur ist in [ADR 0001](adr/0001-python-package-at-repository-root.md) begründet.
 
-| Aufgabe | Entscheidung |
+| Modul | Verantwortung |
 | --- | --- |
-| Laufzeit, Paketierung | Python 3.12+, `src`-Layout, Hatchling, Wheel/sdist, uv mit Lockdatei |
-| CLI und Konfiguration | `argparse`, `tomllib`, Pydantic 2, `platformdirs` |
-| Persistenz (vorbereitet) | Standardbibliothek `sqlite3`, versionierte SQL-Migrationen |
-| HTTP und Parser (vorbereitet) | `httpx`, `feedparser`, BeautifulSoup mit explizitem Standardparser `html.parser` |
-| Ausgabe (vorbereitet) | Jinja2 mit Autoescaping, `nh3` zur HTML-Bereinigung |
-| Betrieb (vorbereitet) | `portalocker`, `zoneinfo`, `tzdata`; feste tägliche Zeitfenster |
-| Qualität | Ruff, mypy strict, pytest, pytest-socket, GitHub Actions |
+| `cli.py`, `settings.py`, `paths.py` | Bootstrap, TOML/Pydantic, explizite Überschreibungen und absolute lokale Pfade |
+| `models.py`, `repository.py`, `migrations/` | Reine Verträge, SQLite-Transaktionen, Schema-ID/-Version/-Prüfsumme |
+| `sources/` | Explizite Registry, begrenzter HTTP-Transport und reine Feed-/Málaga-Parser |
+| `inference/`, `evaluation.py`, `refinement.py` | Ein Strata-Client, strenge JSON-Verträge, Profil-/Promptfingerprint und Kuratierung |
+| `pipeline.py` | Gemeinsamer restartfähiger Anwendungsfall |
+| `delivery/`, `templates/` | Snapshot-Rendering, atomare Exporte, persistierte SMTP-Outbox |
+| `runtime/` | OS-Locks, Gesamtdeadline, Scheduler, kontrollierte Worker-Prozesse und Diagnose |
+| `maintenance.py` | Backup/Restore, Aufbewahrung und historischer Import |
 
-Runtime-Abhängigkeiten für die Zielmodule sind bereits deklariert und gelockt.
-SQLite und SMTP benötigen keine zusätzlichen Datenbank-/Cloud-SDKs. Strata und
-Hermes bleiben externe, getrennt installierte Voraussetzungen.
+## Verarbeitung und Wiederaufnahme
 
-## Heute implementiert
+Unter dem exklusiven Verarbeitungslock: verwaiste Lauf-/Zustellzustände übernehmen,
+überfällige Wartung ausführen, ausstehende Exporte/Zustellung bearbeiten, Quellen
+abrufen und Daten vor Inferenz speichern. Anschließend offene Inhaltsversionen
+bewerten, relevante Kandidaten kuratieren, Newsletter samt Mitgliedschaft und
+Zustellaufträgen transaktional sichern und Dateien atomar exportieren.
 
-`cli.py` stellt Version, Hilfe, Standardpfade und lokale TOML-Schemaprüfung bereit.
-`settings.py` prüft Version, Typen, unbekannte Felder, Zeitzone, Tageszeiten und
-Loopback-Endpoint. `paths.py` berechnet plattformspezifische absolute Verzeichnisse,
-ohne sie anzulegen. Import und Konstruktion führen keine Netzwerkaufrufe aus.
-`__version__` stammt aus den installierten Paketmetadaten.
+HTTP-Validatoren werden erst nach erfolgreichem Parsing und Speicherung aktualisiert.
+Eine 304-Antwort verhindert keine Bearbeitung bereits offener Bewertungen.
+Keine SQLite-Transaktion wird über einen Netzwerkaufruf gehalten. WAL, Foreign Keys,
+Busy-Timeout und kurze Transaktionen sind aktiv. Unbekannte Schemas oder veränderte
+Migrationsprüfsummen werden abgewiesen. Vor zukünftigen Schema-Upgrades ist ein
+Backup und eine neue Migration erforderlich; keine automatische Down-Migration.
 
-Die Konfiguration erlaubt `mode=service` bereits als Zielmodus. Das startet keinen
-Scheduler. SMTP kann im Grundgerüst ausschließlich deaktiviert sein. Profildateien
-werden als Pfad aufgelöst, aber noch nicht fachlich geprüft. Remote-Strata über
-WSL/andere Hosts erfordert später eine ausdrücklich dokumentierte Erweiterung.
+Artikelidentität und Inhaltsversionen sind getrennt. Stabile Quellen-GUIDs werden
+bevorzugt; kanonische URLs entfernen nur bekannte Trackingparameter. Quellenherkunft
+bleibt erhalten. Exakt gleiche Titel-/Teaser-/Sprachkombinationen werden vor der
+Inferenz auch über verschiedene URLs und Quellen zusammengeführt. Bereits in einem Newsletter enthaltene Artikel werden auch nach
+Inhalts-/Profiländerung nicht automatisch erneut ausgegeben. Nicht ausgewählte
+Kandidaten erhalten einen Kuratierungsnachweis; technische Fehler bleiben offen.
+Historische Importe bleiben von automatischer Bewertung und Zustellung ausgeschlossen.
 
-## Vorbereitete Modulgrenzen
+Der Evaluationscache enthält Profil, alle Quellenregeln, Promptversion, Endpoint,
+Modellkennung, explizite `model_revision` und JSON-Modus. Änderungen an Gewichten
+oder Laufzeit unter derselben Kennung durch eine neue `model_revision` in TOML
+kennzeichnen; die App erfindet keinen automatisch ermittelten Gewichtefingerprint.
+Profilinhalte und Schlüssel gelangen nicht ins normale Log.
 
-| Bereich | Verantwortung bei Implementierung |
-| --- | --- |
-| `models.py` | Reine Datenmodelle, getrennte technische und fachliche Zustände |
-| `pipeline.py` | Ein gemeinsamer Anwendungsfall für CLI, Service und Hermes |
-| `repository.py`, `migrations/` | Transaktionen, Schema-Versionen, Integrität und Wiederaufnahme |
-| `sources/` | Explizite Registry, begrenzter Transport, reine Parser |
-| `inference/`, `evaluation.py`, `refinement.py` | Gemeinsamer Strata-Adapter, Verträge und Kuratierung |
-| `delivery/`, `templates/` | Snapshot-Rendering, atomare Exporte, optionale SMTP-Outbox |
-| `runtime/` | Prozesslocks, Scheduler, Heartbeat und kontrollierter Stop |
+## Fehler- und Sicherheitsmodell
 
-Diese Fachmodule enthalten bislang ausschließlich ihre Aufgabenbeschreibung.
-Noch keine Datenbank, Hintergrundprozesse oder externen Nebenwirkungen.
+Bewertung: `pending`, `relevant`, `irrelevant`, `error`. Lauf: `running`, `succeeded`,
+`partial`, `failed`, `interrupted`. Newsletter: `ready`, `rendered`, `error`.
+SMTP: `pending`, `sending`, `sent`, `failed`, `unknown`.
 
-## Verbindliche Regeln für die Folgephasen
+Strata bekommt nur den lokalen expliziten Endpoint und den dedizierten Schlüssel.
+Große UUIDs werden im Modellaufruf auf kurze temporäre IDs abgebildet und nach
+strenger Prüfung zurückübersetzt. `reasoning_effort` wird nur bei expliziter
+Konfiguration gesendet; die Beispielkonfiguration nutzt das lokal geprüfte `none`.
+Ein absichtlich ausgewähltes dotenv-File wird ausschließlich nach dem benannten
+Schlüssel durchsucht, ohne Shell-Ausführung oder Variablenexpansion. Es gibt keinen
+Cloud-Fallback. Modellantworten müssen Typen, Felder und die erwartete ID-Menge
+bestehen. Quellenlimits werden zusätzlich deterministisch erzwungen. Große
+Kandidatenmengen werden budgetiert und mehrstufig kuratiert.
 
-- Genau ein Scheduler besitzt den Zeitplan; beide Betriebsarten nutzen denselben Kern.
-- Technische Fehler bleiben wiederholbar und werden nicht als Ablehnung gespeichert.
-- Daten vor Inferenz sichern; keine Datenbanktransaktion während Netzwerkaufrufen halten.
-- Kein automatischer Cloud-Fallback, keine Geheimnisse in CLI-Argumenten oder Logs.
-- JSON auf stdout, Diagnose auf stderr; Rückgabecodes gemäß Konzept erweitern.
-- Nur unter einem erworbenen Betriebssystem-Lock schreiben; kurze SQLite-Transaktionen.
-- Feedtexte und Modellantworten ausschließlich als untrusted Daten behandeln.
+HTML nutzt Jinja2-Autoescaping und `nh3`, ohne Bilder oder aktive Inhalte. Artikel-URLs
+müssen HTTP(S) sein. Markdown wird aus bereinigtem Text erzeugt. Atomare Exporte
+stammen ausschließlich aus dem persistenten Snapshot, nicht aus einer neuen Inferenz.
 
-Das vollständige Schema, Zustandsmodell und die Betriebsverträge stehen in den
-Abschnitten 6–13 des [Konzepts](concept/UMSETZUNGSPLAN_LOKALE_APP.md).
+## Service und Hermes
+
+Der Service besitzt ein eigenes Scheduler-Lock und startet je Zeitfenster die CLI
+als kontrollierten Worker. Dieser nutzt denselben Kern und dasselbe Verarbeitungslock.
+Nach Stop/Timeout wird ausschließlich der eigene Worker beendet und eingesammelt.
+Persistierte Zustände erlauben Wiederaufnahme nach einem harten Abbruch.
+
+Zeitfenster verwenden UTC-Identitäten; Tageszeiten werden in der konfigurierten
+IANA-Zeitzone berechnet. Nicht existierende DST-Zeiten entfallen, doppelte lokale
+Zeiten laufen nur in ihrer ersten Ausprägung. Nach Ausfall wird höchstens der
+jüngste verpasste Termin nachgeholt. Der erste Service-Start setzt einen Cursor;
+`run_on_start=false` erzeugt dann keinen zusätzlichen Lauf.
+
+Im Hermes-Modus läuft kein App-Scheduler. Ein eigenständiger Standardbibliotheks-Wrapper
+überprüft JSON und Exit-Code, bleibt ohne Digest still und normalisiert Exit 20.
+Hermes übernimmt Berichterstattung, nicht die fachliche Neubewertung.

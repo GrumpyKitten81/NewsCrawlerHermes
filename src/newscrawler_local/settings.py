@@ -1,5 +1,6 @@
 """Versioned TOML settings. Loading does not contact services or load secrets."""
 
+import os
 import re
 import tomllib
 from pathlib import Path
@@ -7,7 +8,9 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from newscrawler_local.sources.registry import SourceConfig, default_sources
 
 PositiveInt = Annotated[int, Field(gt=0)]
 OutputFormat = Literal["html", "markdown", "json"]
@@ -27,6 +30,12 @@ class SettingsModel(BaseModel):
 
 class InferenceSettings(SettingsModel):
     base_url: str = "http://127.0.0.1:8080/v1"
+    api_key_file: str | None = None
+    api_key_file_variable: str | None = None
+    max_input_chars: PositiveInt = 24000
+    max_output_tokens: PositiveInt = 2048
+    model_revision: str = ""
+    reasoning_effort: Literal["none", "low", "medium", "high"] | None = None
     model: Annotated[str, Field(min_length=1)] = "qwen3.8-flash-next-iq3_s"
     api_key_env: str = "NEWSCRAWLER_STRATA_API_KEY"
     output_mode: Literal["validated_json", "json_schema"] = "validated_json"
@@ -90,11 +99,14 @@ class ProfileSettings(SettingsModel):
 
 
 class StorageSettings(SettingsModel):
+    data_dir: str | None = None
     retention_months: PositiveInt = 6
     identity_retention_months: PositiveInt = 12
 
 
 class OutputSettings(SettingsModel):
+    directory: str | None = None
+    max_per_source: PositiveInt = 3
     formats: list[OutputFormat] = Field(default_factory=default_output_formats)
     include_rejected: bool = False
 
@@ -107,8 +119,40 @@ class OutputSettings(SettingsModel):
 
 
 class SMTPSettings(SettingsModel):
-    # Enabling delivery requires the P4 implementation and a complete secret/TLS contract.
-    enabled: Literal[False] = False
+    enabled: bool = False
+    host: str = ""
+    port: Annotated[int, Field(gt=0, le=65535)] = 587
+    tls: Literal["starttls", "tls"] = "starttls"
+    username: str = ""
+    password_env: str = "NEWSCRAWLER_SMTP_PASSWORD"
+    sender: str = ""
+    recipients: list[str] = Field(default_factory=list)
+    timeout_seconds: PositiveInt = 30
+
+    @model_validator(mode="after")
+    def complete_delivery(self) -> "SMTPSettings":
+        if self.enabled and (not self.host or not self.sender or not self.recipients):
+            raise ValueError("SMTP requires host, sender and recipients")
+        for address in [self.sender, *self.recipients]:
+            if address and ("@" not in address or any(c in address for c in "\r\n\0")):
+                raise ValueError("Invalid mail address")
+        if not re.fullmatch(r"NEWSCRAWLER_[A-Z0-9_]+", self.password_env):
+            raise ValueError("Use a dedicated SMTP password environment variable")
+        return self
+
+
+class HTTPSettings(SettingsModel):
+    timeout_seconds: PositiveInt = 30
+    max_bytes: PositiveInt = 4_000_000
+    max_articles_per_source: PositiveInt = 100
+    max_redirects: Annotated[int, Field(ge=0, le=10)] = 5
+    max_retries: Annotated[int, Field(ge=0, le=5)] = 2
+
+
+class RuntimeSettings(SettingsModel):
+    run_timeout_seconds: PositiveInt = 1800
+    max_pending_articles: PositiveInt = 1000
+    stop_grace_seconds: PositiveInt = 15
 
 
 class Settings(SettingsModel):
@@ -121,6 +165,42 @@ class Settings(SettingsModel):
     storage: StorageSettings = Field(default_factory=StorageSettings)
     output: OutputSettings = Field(default_factory=OutputSettings)
     smtp: SMTPSettings = Field(default_factory=SMTPSettings)
+    http: HTTPSettings = Field(default_factory=HTTPSettings)
+    runtime: RuntimeSettings = Field(default_factory=RuntimeSettings)
+    sources: list[SourceConfig] = Field(default_factory=default_sources)
+
+    @field_validator("sources")
+    @classmethod
+    def unique_sources(cls, values: list[SourceConfig]) -> list[SourceConfig]:
+        if len({s.id for s in values}) != len(values):
+            raise ValueError("Source IDs must be unique")
+        return values
+
+    @model_validator(mode="after")
+    def retention_order(self) -> "Settings":
+        if self.storage.identity_retention_months < self.storage.retention_months:
+            raise ValueError("Identity retention must cover content retention")
+        return self
+
+    def resolve(self, value: str, config_path: Path) -> Path:
+        path = Path(value).expanduser()
+        return (path if path.is_absolute() else config_path.resolve().parent / path).resolve()
+
+    def data_path(self, config_path: Path) -> Path:
+        from newscrawler_local.paths import AppPaths
+
+        return (
+            self.resolve(self.storage.data_dir, config_path)
+            if self.storage.data_dir
+            else AppPaths.default().data_dir
+        )
+
+    def output_path(self, config_path: Path) -> Path:
+        return (
+            self.resolve(self.output.directory, config_path)
+            if self.output.directory
+            else self.data_path(config_path) / "newsletters"
+        )
 
     @field_validator("timezone")
     @classmethod
@@ -138,13 +218,38 @@ class Settings(SettingsModel):
         return path.resolve()
 
 
-def load_settings(path: Path) -> Settings:
+def load_settings(path: Path, overrides: dict[str, object] | None = None) -> Settings:
     """Load exactly the specified file; never search other projects or load .env."""
     try:
         with path.open("rb") as stream:
             raw = tomllib.load(stream)
     except (OSError, ValueError) as exc:
         raise ConfigurationError("Konfiguration nicht lesbar oder kein gültiges TOML.") from exc
+    # Explicit, documented application variables only. Secrets are resolved separately.
+    environment = {
+        "NEWSCRAWLER_MODE": ("mode",),
+        "NEWSCRAWLER_TIMEZONE": ("timezone",),
+        "NEWSCRAWLER_DATA_DIR": ("storage", "data_dir"),
+        "NEWSCRAWLER_PROFILE_FILE": ("profile", "file"),
+        "NEWSCRAWLER_STRATA_BASE_URL": ("inference", "base_url"),
+        "NEWSCRAWLER_STRATA_MODEL": ("inference", "model"),
+    }
+    for key, keys in environment.items():
+        if key in os.environ:
+            if len(keys) == 1:
+                raw[keys[0]] = os.environ[key]
+            else:
+                section = raw.setdefault(keys[0], {})
+                if isinstance(section, dict):
+                    section[keys[1]] = os.environ[key]
+    for key, value in (overrides or {}).items():
+        override_keys = key.split(".")
+        if len(override_keys) == 1:
+            raw[key] = value
+        else:
+            section = raw.setdefault(override_keys[0], {})
+            if isinstance(section, dict):
+                section[override_keys[1]] = value
     try:
         return Settings.model_validate(raw)
     except ValidationError as exc:

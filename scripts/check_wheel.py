@@ -67,6 +67,21 @@ def main() -> None:
             "assert p.joinpath('templates/README.md').is_file()",
             cwd=work,
         )
+        config = work / "config.toml"
+        initialized = json.loads(
+            run(
+                str(cli),
+                "--config",
+                str(config),
+                "--data-dir",
+                str(work / "data"),
+                "init",
+                "--json",
+                cwd=work,
+            )
+        )
+        if initialized["status"] != "succeeded":
+            raise SystemExit("Wheel resources failed initialization.")
         print("Wheel installation, console entry point and package resources verified.")
 
 

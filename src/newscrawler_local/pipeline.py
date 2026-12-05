@@ -1,1 +1,359 @@
-"""P1-P4: shared run_pipeline use case for CLI, service and Hermes; not implemented."""
+"""One restartable processing core for CLI, service and Hermes."""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from threading import Event
+
+import httpx
+
+from newscrawler_local.delivery.outbox import flush
+from newscrawler_local.evaluation import PROMPT_VERSION, SYSTEM, batches, evaluate
+from newscrawler_local.inference.secrets import strata_key
+from newscrawler_local.inference.strata import StrataClient
+from newscrawler_local.models import AppError, Record, RunResult, fingerprint
+from newscrawler_local.refinement import refine
+from newscrawler_local.repository import Repository
+from newscrawler_local.runtime.deadline import Deadline
+from newscrawler_local.runtime.locking import exclusive
+from newscrawler_local.settings import Settings
+from newscrawler_local.sources.http import fetch
+from newscrawler_local.sources.malaga import parse_malaga
+from newscrawler_local.sources.registry import SourceConfig
+from newscrawler_local.sources.rss import parse_rss
+
+
+def load_profile(settings: Settings, config: Path) -> str:
+    try:
+        path = settings.profile_path(config)
+        if path.stat().st_size > 32000:
+            raise ValueError("Profile too large")
+        profile = path.read_text(encoding="utf-8").strip()
+        if len(profile) < 20 or "PLATZHALTER" in profile:
+            raise ValueError("Incomplete profile")
+        return profile
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise AppError(
+            "Interessenprofil fehlt, ist zu groß oder unvollständig.",
+            category="configuration",
+            code=2,
+        ) from exc
+
+
+def crawl(
+    repo: Repository,
+    run_id: str,
+    source: SourceConfig,
+    settings: Settings,
+    client: httpx.Client,
+    deadline: Deadline,
+) -> tuple[int, int]:
+    previous = repo.one("SELECT * FROM sources WHERE id=?", (source.id,)) or {}
+    headers = {"User-Agent": "NewsCrawlerLocal/0.1 (+local personal news reader)"}
+    if previous.get("etag"):
+        headers["If-None-Match"] = previous["etag"]
+    if previous.get("last_modified"):
+        headers["If-Modified-Since"] = previous["last_modified"]
+    for attempt in range(settings.http.max_retries + 1):
+        try:
+            data, response_headers = fetch(
+                client,
+                source.url,
+                headers,
+                deadline,
+                settings.http.max_bytes,
+                settings.http.timeout_seconds,
+            )
+            if data is None:
+                repo.source_result(run_id, source.id, 0, None, response_headers)
+                return 0, 0
+            articles = (parse_malaga if source.kind == "html" else parse_rss)(
+                data, source, settings.http.max_articles_per_source
+            )
+            new = 0
+            for article in articles:
+                deadline.remaining()
+                _, changed = repo.ingest(article)
+                new += int(changed)
+            # Commit validators only after a response has been successfully parsed and stored.
+            repo.source_result(run_id, source.id, len(articles), None, response_headers)
+            return len(articles), new
+        except AppError as exc:
+            if exc.category != "source_http_retryable" or attempt == settings.http.max_retries:
+                repo.source_result(run_id, source.id, 0, exc.category)
+                raise
+            deadline.wait(2**attempt)
+    raise AssertionError("Unreachable")
+
+
+def run_pipeline(
+    settings: Settings,
+    config: Path,
+    *,
+    source_ids: list[str] | None = None,
+    request_id: str | None = None,
+    delivery: str = "configured",
+    trigger: str = "cli",
+    stop: Event | None = None,
+    transport: httpx.BaseTransport | None = None,
+    resume_id: str | None = None,
+    fetch_sources: bool = True,
+) -> RunResult:
+    data = settings.data_path(config)
+    deadline = Deadline(settings.runtime.run_timeout_seconds, stop)
+    sources = {
+        s.id: s
+        for s in settings.sources
+        if s.enabled and (source_ids is None or s.id in source_ids)
+    }
+    if source_ids and set(source_ids) - sources.keys():
+        raise AppError("Unbekannte oder deaktivierte Quelle.", category="configuration", code=2)
+    if not sources:
+        raise AppError("Keine Quellen aktiviert.", category="configuration", code=2)
+    with exclusive(data), Repository(data / "newscrawler.sqlite3") as repo:
+        repo.recover()
+        if resume_id:
+            old = repo.one("SELECT * FROM runs WHERE id=?", (resume_id,))
+            if not old or old["status"] not in {"failed", "partial", "interrupted"}:
+                raise AppError(
+                    "Nur fehlgeschlagene, teilweise oder unterbrochene Läufe sind fortsetzbar.",
+                    category="configuration",
+                    code=2,
+                )
+            trigger = "resume:" + resume_id
+        if request_id:
+            previous = repo.one(
+                "SELECT id,status,result_json FROM runs WHERE request_id=?", (request_id,)
+            )
+            if previous:
+                return RunResult(run_id=previous["id"], status="skipped", code=20)
+        from newscrawler_local.maintenance import cleanup
+
+        last_cleanup = repo.state("last_cleanup")
+        if not last_cleanup or datetime.now(UTC) - datetime.fromisoformat(
+            last_cleanup
+        ) >= timedelta(days=7):
+            cleanup(repo, settings, config, dry_run=False)
+        repo.register_sources(settings.sources)
+        run_id = repo.start_run(request_id, trigger, fingerprint(settings.model_dump()))
+        result = RunResult(run_id=run_id)
+        logging.info("run=%s started sources=%d", run_id, len(sources))
+        strata: StrataClient | None = None
+        smtp_enabled = settings.smtp.enabled and delivery != "none"
+        exported_ids: list[str] = []
+        try:
+            errors, exports = flush(
+                repo,
+                settings.output_path(config),
+                list(settings.output.formats),
+                deadline,
+                smtp=smtp_enabled,
+            )
+            result.errors.extend(errors)
+            exported_ids.extend(exports)
+            profile = load_profile(settings, config)
+            cache_key = fingerprint(
+                {
+                    "profile": profile,
+                    "rules": {s.id: s.rules for s in settings.sources},
+                    "model": settings.inference.model,
+                    "model_revision": settings.inference.model_revision,
+                    "reasoning_effort": settings.inference.reasoning_effort,
+                    "endpoint": settings.inference.base_url,
+                    "format": settings.inference.output_mode,
+                    "prompt": PROMPT_VERSION,
+                }
+            )
+            if fetch_sources:
+                with httpx.Client(
+                    follow_redirects=True,
+                    max_redirects=settings.http.max_redirects,
+                    trust_env=False,
+                    transport=transport,
+                ) as http:
+                    for source in sources.values():
+                        deadline.remaining()
+                        try:
+                            fetched, new = crawl(repo, run_id, source, settings, http, deadline)
+                            result.counts.fetched += fetched
+                            result.counts.new += new
+                            logging.info(
+                                "run=%s source=%s fetched=%d new=%d",
+                                run_id,
+                                source.id,
+                                fetched,
+                                new,
+                            )
+                        except AppError as exc:
+                            if exc.category in {"deadline", "interrupted"}:
+                                raise
+                            result.errors.append(
+                                {
+                                    "category": exc.category,
+                                    "source_id": source.id,
+                                    "message": str(exc),
+                                }
+                            )
+            pending = repo.ensure_evaluations(
+                cache_key, list(sources), settings.runtime.max_pending_articles
+            )
+            candidates = repo.candidates(
+                cache_key, list(sources), settings.runtime.max_pending_articles
+            )
+            if pending or candidates:
+                strata = StrataClient(
+                    settings.inference, strata_key(settings, config), deadline, transport
+                )
+            if pending and strata:
+                for source in sources.values():
+                    rows = [r for r in pending if r["source_id"] == source.id]
+                    overhead = len(SYSTEM) + len(profile) + len(source.rules) + 500
+                    for batch in batches(
+                        rows,
+                        max_articles=settings.inference.max_batch_articles,
+                        max_chars=settings.inference.max_input_chars,
+                        overhead=overhead,
+                    ):
+                        deadline.remaining()
+                        try:
+                            decisions = evaluate(strata, batch, profile, source.rules)
+                            logging.info(
+                                "run=%s source=%s evaluated_batch=%d", run_id, source.id, len(batch)
+                            )
+                            for row in batch:
+                                relevant = decisions[row["article_id"]]
+                                repo.evaluation(
+                                    [row["version_id"]],
+                                    cache_key,
+                                    "relevant" if relevant else "irrelevant",
+                                )
+                                result.counts.evaluated += 1
+                                result.counts.relevant += int(relevant)
+                        except AppError as exc:
+                            repo.evaluation(
+                                [r["version_id"] for r in batch], cache_key, "error", exc.category
+                            )
+                            if exc.code == 2 or exc.category in {"deadline", "interrupted"}:
+                                raise
+                            result.errors.append(
+                                {
+                                    "category": exc.category,
+                                    "source_id": source.id,
+                                    "message": str(exc),
+                                }
+                            )
+            candidates = repo.candidates(
+                cache_key, list(sources), settings.runtime.max_pending_articles
+            )
+            if candidates and strata:
+                kept = refine(strata, candidates, profile, settings.output.max_per_source)
+                diagnostics: list[Record] = []
+                if settings.output.include_rejected:
+                    rejected = repo.rows(
+                        (
+                            "SELECT v.snapshot_json FROM evaluations e JOIN article_versi"
+                            "ons v ON e.version_id=v.id WHERE e.cache_key=? AND e.status="
+                            "'irrelevant' ORDER BY e.updated_at DESC LIMIT 100"
+                        ),
+                        (cache_key,),
+                    )
+                    diagnostics = [
+                        {"title": json.loads(r["snapshot_json"])["title"], "status": "irrelevant"}
+                        for r in rejected
+                    ]
+                newsletter_id = repo.create_newsletter(
+                    run_id,
+                    candidates,
+                    kept,
+                    cache_key,
+                    sources,
+                    settings.smtp.model_dump() if smtp_enabled else None,
+                    diagnostics,
+                )
+                result.counts.selected = len(kept)
+                if newsletter_id:
+                    exported_ids.append(newsletter_id)
+            errors, exports = flush(
+                repo,
+                settings.output_path(config),
+                list(settings.output.formats),
+                deadline,
+                smtp=smtp_enabled,
+            )
+            result.errors.extend(errors)
+            exported_ids.extend(exports)
+            if exported_ids:
+                newsletter = repo.newsletter(exported_ids[-1])
+                if newsletter:
+                    states = repo.rows(
+                        "SELECT status FROM deliveries WHERE newsletter_id=?", (newsletter["id"],)
+                    )
+                    result.newsletter = {
+                        "id": newsletter["id"],
+                        "render_status": newsletter["status"],
+                        "files": json.loads(newsletter["paths_json"]),
+                        "smtp_status": [r["status"] for r in states] if states else "disabled",
+                    }
+            if any(e.get("code") == 2 for e in result.errors):
+                result.code = 2
+            elif any(e["category"].startswith("inference") for e in result.errors):
+                result.code = 30
+            elif any(
+                e["category"].startswith("delivery") or e["category"] == "configuration"
+                for e in result.errors
+            ):
+                result.code = 40
+            elif result.errors:
+                result.code = 10
+            result.status = "partial" if result.errors else "succeeded"
+        except AppError as exc:
+            result.errors.append({"category": exc.category, "message": str(exc)})
+            result.code = exc.code
+            result.status = (
+                "interrupted" if exc.category in {"interrupted", "deadline"} else "failed"
+            )
+        except KeyboardInterrupt:
+            result.status = "interrupted"
+            result.code = 1
+            result.errors.append(
+                {
+                    "category": "interrupted",
+                    "message": "Verarbeitung unterbrochen; offene Arbeit bleibt erhalten.",
+                }
+            )
+        except Exception:
+            result.status = "failed"
+            result.code = 1
+            result.errors.append(
+                {
+                    "category": "runtime",
+                    "message": "Unerwarteter Programmfehler; gespeicherten Laufzustand prüfen.",
+                }
+            )
+            if logging.getLogger().isEnabledFor(logging.DEBUG):
+                logging.exception("run=%s unexpected processing failure", run_id)
+        except BaseException:
+            result.status = "interrupted"
+            result.code = 1
+            result.errors.append(
+                {
+                    "category": "interrupted",
+                    "message": "Prozess unerwartet unterbrochen; offene Arbeit bleibt erhalten.",
+                }
+            )
+            raise
+        finally:
+            if strata:
+                strata.close()
+            repo.finish_run(result)
+            logging.info(
+                "run=%s status=%s code=%d selected=%d",
+                run_id,
+                result.status,
+                result.code,
+                result.counts.selected,
+            )
+        return result

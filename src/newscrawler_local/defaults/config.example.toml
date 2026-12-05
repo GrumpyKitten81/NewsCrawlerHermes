@@ -1,0 +1,134 @@
+# Local NewsCrawler configuration. All nine legacy sources are enabled by default.
+config_version = 1
+mode = "external"
+timezone = "Europe/Madrid"
+
+[inference]
+base_url = "http://127.0.0.1:8080/v1"
+model = "qwen3.8-flash-next-iq3_s"
+# Update when weights/runtime change under the same model name.
+model_revision = ""
+# Verified against Strata/qwen3.8; remove for runtimes without this option.
+reasoning_effort = "none"
+api_key_env = "NEWSCRAWLER_STRATA_API_KEY"
+output_mode = "validated_json"
+connect_timeout_seconds = 5
+read_timeout_seconds = 180
+max_retries = 2
+max_batch_articles = 20
+max_parallel_requests = 1
+
+[schedule]
+daily_times = ["09:00", "12:00", "18:00"]
+catch_up = "latest"
+run_on_start = false
+
+[profile]
+file = "profile.example.txt"
+
+[storage]
+# data_dir = "./data"
+retention_months = 6
+identity_retention_months = 12
+
+[output]
+# directory = "./output"
+max_per_source = 3
+formats = ["html", "markdown", "json"]
+include_rejected = false
+
+[smtp]
+enabled = false
+
+[http]
+timeout_seconds = 30
+max_bytes = 4000000
+max_articles_per_source = 100
+max_redirects = 5
+max_retries = 2
+
+[runtime]
+run_timeout_seconds = 1800
+max_pending_articles = 1000
+stop_grace_seconds = 15
+
+[[sources]]
+id = "ars"
+name = "Ars Technica"
+url = "https://feeds.arstechnica.com/arstechnica/index"
+kind = "rss"
+lang = "en"
+enabled = true
+rules = ""
+
+[[sources]]
+id = "cnn"
+name = "CNN Tech"
+url = "http://rss.cnn.com/rss/cnn_tech.rss"
+kind = "rss"
+lang = "en"
+enabled = true
+rules = ""
+
+[[sources]]
+id = "entrepreneur"
+name = "Entrepreneur"
+url = "https://www.entrepreneur.com/latest.rss"
+kind = "rss"
+lang = "en"
+enabled = true
+rules = ""
+
+[[sources]]
+id = "golem"
+name = "Golem.de"
+url = "https://rss.golem.de/rss.php?feed=RSS2.0"
+kind = "rss"
+lang = "de"
+enabled = true
+rules = "Exclude \"g+\" paid content and advertising."
+
+[[sources]]
+id = "handelsblatt"
+name = "Handelsblatt Technologie"
+url = "https://www.handelsblatt.com/contentexport/feed/technologie"
+kind = "rss"
+lang = "de"
+enabled = true
+rules = ""
+
+[[sources]]
+id = "heise"
+name = "Heise Online"
+url = "https://www.heise.de/rss/heise-atom.xml"
+kind = "rss"
+lang = "de"
+enabled = true
+rules = "Exclude \"heise-Angebot\" and advertising."
+
+[[sources]]
+id = "malaga"
+name = "Malaga.es Noticias"
+url = "https://www.malaga.es/noticias/?cache=68088"
+kind = "html"
+lang = "es"
+enabled = true
+rules = ""
+
+[[sources]]
+id = "ntv"
+name = "NTV Wirtschaft"
+url = "https://www.n-tv.de/wirtschaft/rss"
+kind = "rss"
+lang = "de"
+enabled = true
+rules = ""
+
+[[sources]]
+id = "wired"
+name = "Wired"
+url = "https://www.wired.com/feed/rss"
+kind = "rss"
+lang = "en"
+enabled = true
+rules = ""

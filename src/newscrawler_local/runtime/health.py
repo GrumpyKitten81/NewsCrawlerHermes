@@ -1,0 +1,129 @@
+"""Local diagnostics; inference probes are always explicitly requested."""
+
+from pathlib import Path
+
+import httpx
+
+from newscrawler_local.inference.schemas import ProbeResponse
+from newscrawler_local.inference.secrets import strata_key
+from newscrawler_local.inference.strata import StrataClient
+from newscrawler_local.models import AppError, Record, utcnow
+from newscrawler_local.pipeline import load_profile
+from newscrawler_local.repository import Repository
+from newscrawler_local.runtime.deadline import Deadline
+from newscrawler_local.settings import Settings
+
+
+def doctor(
+    settings: Settings,
+    config: Path,
+    *,
+    inference: bool,
+    transport: httpx.BaseTransport | None = None,
+) -> tuple[Record, int]:
+    checks: list[Record] = []
+    code = 0
+    try:
+        load_profile(settings, config)
+        checks.append({"check": "profile", "status": "ok"})
+    except AppError as exc:
+        checks.append({"check": "profile", "status": "error", "message": str(exc)})
+        code = 2
+    data = settings.data_path(config)
+    try:
+        with Repository(data / "newscrawler.sqlite3", readonly=True) as repo:
+            if not repo.integrity():
+                raise AppError("SQLite-Integrität fehlerhaft.", category="database", code=2)
+            checks.append({"check": "database", "status": "ok"})
+            service_state = repo.state("service", {})
+            if settings.mode == "external" and service_state.get("state") == "running":
+                checks.append(
+                    {
+                        "check": "scheduler",
+                        "status": "warning",
+                        "message": "Service-Zustand vorhanden; "
+                        "aktiven Scheduler vor externem Cron prüfen.",
+                    }
+                )
+    except AppError as exc:
+        checks.append({"check": "database", "status": "error", "message": str(exc)})
+        code = 2
+    root = settings.inference.base_url.rsplit("/v1", 1)[0]
+    try:
+        with httpx.Client(timeout=5, trust_env=False, transport=transport) as client:
+            response = client.get(root + "/health")
+            response.raise_for_status()
+            health = response.json()
+        if (
+            health.get("service") != "strata"
+            or health.get("status") != "ok"
+            or not health.get("loaded")
+        ):
+            raise ValueError("Strata not ready")
+        checks.append(
+            {
+                "check": "strata_health",
+                "status": "ok",
+                "model": health.get("model"),
+                "loaded": health.get("loaded"),
+            }
+        )
+    except (httpx.HTTPError, ValueError, TypeError):
+        checks.append(
+            {
+                "check": "strata_health",
+                "status": "error",
+                "message": "Lokale Strata-Instanz nicht bereit.",
+            }
+        )
+        code = code or 30
+    if inference:
+        client_strata: StrataClient | None = None
+        try:
+            client_strata = StrataClient(
+                settings.inference,
+                strata_key(settings, config),
+                Deadline(settings.runtime.run_timeout_seconds),
+                transport,
+            )
+            models = client_strata.models()
+            if settings.inference.model not in models:
+                raise AppError(
+                    "Konfiguriertes Modell fehlt in authentifizierter Modellliste.",
+                    category="configuration",
+                    code=2,
+                )
+            probe = client_strata.request(
+                'Return JSON {"ok":true}.', {"task": "connectivity probe"}, ProbeResponse
+            )
+            if not probe.ok:
+                raise AppError(
+                    "Inferenzprobe nicht bestätigt.", category="inference_response", code=30
+                )
+            checks.append(
+                {
+                    "check": "inference",
+                    "status": "ok",
+                    "model": settings.inference.model,
+                    "output_mode": settings.inference.output_mode,
+                    "scope": "locally_validated_response_not_proof_of_server_schema_enforcement",
+                }
+            )
+        except AppError as exc:
+            checks.append(
+                {
+                    "check": "inference",
+                    "status": "error",
+                    "message": str(exc),
+                    "category": exc.category,
+                }
+            )
+            code = exc.code
+        finally:
+            if client_strata:
+                client_strata.close()
+    return {
+        "status": "failed" if code else "succeeded",
+        "checked_at": utcnow(),
+        "checks": checks,
+    }, code

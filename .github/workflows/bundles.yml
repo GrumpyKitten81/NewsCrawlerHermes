@@ -1,0 +1,35 @@
+name: Build application bundles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-14, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.19"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --dev --group packaging
+      - run: uv run --locked --group packaging pytest
+      - run: uv run --locked --group packaging pyinstaller --noconfirm packaging/newscrawler.spec
+      - run: uv run --locked --group packaging python scripts/check_bundle.py
+      - run: uv run --locked --group packaging python scripts/build_archive.py
+      - run: uv run --locked --group packaging python scripts/package_checksums.py dist/releases
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: newscrawler-local-${{ matrix.os }}
+          path: dist/releases/

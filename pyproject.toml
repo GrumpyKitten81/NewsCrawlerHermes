@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "newscrawler-local"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local news curation with Strata and an automation-friendly CLI."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -24,6 +24,7 @@ dependencies = [
 newscrawler-local = "newscrawler_local.cli:main"
 
 [dependency-groups]
+packaging = ["pyinstaller>=6.16,<7"]
 dev = [
   "mypy>=1.15,<2",
   "pre-commit>=4,<5",
@@ -37,7 +38,7 @@ dev = [
 packages = ["src/newscrawler_local"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/docs", "/README.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/config.example.toml", "/profile.example.txt", "/pyproject.toml", "/uv.lock"]
+include = ["/src", "/tests", "/docs", "/README.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/config.example.toml", "/profile.example.txt", "/pyproject.toml", "/uv.lock", "/scripts", "/packaging", "/integrations", "/.github/workflows"]
 
 [tool.uv]
 required-version = ">=0.12.19,<0.13"
@@ -70,3 +71,7 @@ source = ["newscrawler_local"]
 
 [tool.coverage.report]
 show_missing = true
+
+[[tool.mypy.overrides]]
+module = ["feedparser"]
+ignore_missing_imports = true
