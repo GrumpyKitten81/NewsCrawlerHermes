@@ -23,7 +23,7 @@ def atomic_write(path: Path, content: str) -> None:
     temporary: str | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=path.parent, delete=False
+            mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False
         ) as handle:
             temporary = handle.name
             handle.write(content)

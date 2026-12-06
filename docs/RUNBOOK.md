@@ -98,7 +98,9 @@ require_api_key = false
   diese Option.
 - Lehnt das Backend `response_format` oder `reasoning_effort` ab (HTTP 400/422),
   nennt die Fehlermeldung den betroffenen Parameter und den passenden
-  Konfigurationsschlüssel.
+  Konfigurationsschlüssel. Dafür werden höchstens 4096 Antwortbytes untersucht;
+  rohe Backend-Fehlertexte werden nicht ausgegeben, da sie private Eingaben
+  oder Zugangsdaten enthalten können.
 - Chat-Templates mit Thinking-Ausgabe (z. B. LM Studio) legen die completions
   manchmal ausschließlich in `reasoning_content`. Akzeptiert wird dieses Feld
   nur, wenn es vollständig gegen das Antwortschema validiert — niemals

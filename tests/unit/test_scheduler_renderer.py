@@ -50,3 +50,11 @@ def test_html_escapes_titles_and_removes_active_content():
     snapshot["items"][0]["url"] = "javascript:bad()"
     with pytest.raises(ValueError):
         html(snapshot)
+
+
+def test_atomic_exports_use_lf_bytes_on_all_platforms(tmp_path):
+    from newscrawler_local.delivery.renderer import atomic_write
+
+    destination = tmp_path / "digest.txt"
+    atomic_write(destination, "First line\nZweite Zeile: ä\n")
+    assert destination.read_bytes() == "First line\nZweite Zeile: ä\n".encode()

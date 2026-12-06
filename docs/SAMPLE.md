@@ -20,7 +20,9 @@ Ohne Installation von Quellen oder Inferenz:
   Der Newsletter besteht aus den synthetischen Fixtures
   `examples/sample_digest/articles.sample.json` und demselben Renderer, der auch
   echte Digests erzeugt (HTML/Markdown/JSON, Originaltitel und Quellenlinks
-  erhalten). Das Format `json` zeigt den vollständigen Snapshot-Vertrag.
+  erhalten). Exporte verwenden auf allen Betriebssystemen UTF-8 und LF-Zeilenenden,
+  damit auch unter Windows dieselben Bytes entstehen. Das Format `json` zeigt
+  den vollständigen Snapshot-Vertrag.
 - `tests/unit/test_sample_digest.py` prüft, dass die kommitierten Dateien zum
   Fixture passen und keine echten Anbieterinhalte enthalten sind. Nach jeder
   Änderung an Fixture oder Renderer die Generierung erneut ausführen und das

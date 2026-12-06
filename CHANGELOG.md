@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Windows-Exporte verwenden LF-Zeilenenden wie auf Linux/macOS; der synthetische
+  Beispiel-Newsletter ist damit plattformübergreifend bytegenau reproduzierbar.
+- Backend-Fehler bei HTTP 400/422 geben keine rohen Antworttexte mehr aus;
+  die begrenzte Analyse für Konfigurationshinweise bleibt erhalten.
+- Quelldistribution enthält auch die dokumentierten Beispiele und `README.de.md`.
+
 - Lokale Inferenz-Backends über Strata hinaus: optionale Authentifizierung
   (`require_api_key = false` für Ollama/LM Studio), backend-neutrale
   Health-Prüfung (`/health`, sonst `/v1/models`), handlungsweisende Fehler bei

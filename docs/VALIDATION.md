@@ -170,3 +170,26 @@ keine aktivierten Quellen einer Neuinstallation.
 Windows-/Linux-Bundles sind mit diesem Umbau noch nicht lokal geprüft.
 Webseitenunterstützung umfasst statisches HTML; JavaScript-Ausführung, Pagination
 und Volltextabruf sind weiterhin nicht implementiert.
+
+## CI- und Datenschutzkorrekturen (2026-12-06)
+
+Der CI-Lauf für `86b0d45` scheiterte an der Ruff-Formatprüfung und am
+bytegenauen Vergleich des Beispiel-Newsletters unter Windows. Der Renderer
+schreibt nun explizit LF-Zeilenenden; die Formatabweichung ist korrigiert.
+Zusätzlich werden rohe HTTP-400/422-Backendantworten nicht mehr in Fehlermeldungen
+übernommen. Die Analyse bekannter Parameterhinweise liest höchstens 4096 Bytes.
+
+Lokal bestanden Ruff, Formatprüfung, Mypy und 144 Offline-Tests einschließlich
+Regressionen für LF-Bytes, bereinigte Backendfehler und begrenztes Fehlerlesen.
+Wheel und Quelldistribution wurden gebaut; Beispiele und deutsche README sind
+nun auch im Quellarchiv enthalten. Private Betreiberdateien sind ausgeschlossen.
+Das installierte Wheel und das native macOS-arm64-Bundle bestanden die
+synthetischen HTML-/Plugin-Prüfungen außerhalb des Checkouts. Kein Live-Abruf,
+Modellaufruf oder Mailversand war Teil dieser Prüfung. Den plattformübergreifenden
+Nachweis für den resultierenden Commit liefert der zugehörige GitHub-CI-Lauf.
+
+Ein erneuter musterbasierter Scan der 251 lokal erreichbaren historischen
+Dateistände samt Vergleich mit fünf lokalen Geheimniswerten ergab keine Treffer.
+Die bereits dokumentierten Veröffentlichungspunkte aus Issue #1, insbesondere
+die echten Feed-Dateien in älteren Commits, bleiben davon unberührt. Historie,
+Sichtbarkeit, persönliche Konfiguration und Laufzeitdaten wurden nicht geändert.

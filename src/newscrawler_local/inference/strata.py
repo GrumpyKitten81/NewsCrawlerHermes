@@ -59,22 +59,31 @@ class StrataClient:
                             response=response,
                         )
                     if response.status_code in {400, 422}:
-                        detail = response.read().decode("utf-8", "replace")[:400]
+                        # Backends can echo prompts, credentials or article text in
+                        # errors. Inspect only a bounded prefix for known hints;
+                        # never include the raw response in ordinary error output.
+                        detail_bytes = bytearray()
+                        for chunk in response.iter_bytes(chunk_size=4096):
+                            self.deadline.remaining()
+                            detail_bytes.extend(chunk[: 4096 - len(detail_bytes)])
+                            if len(detail_bytes) >= 4096:
+                                break
+                        detail = detail_bytes.decode("utf-8", "replace").lower()
                         hints: list[str] = []
-                        if "response_format" in detail.lower():
+                        if "response_format" in detail:
                             hints.append(
-                                "output_mode = \"validated_json\" pruefen; "
+                                'output_mode = "validated_json" pruefen; '
                                 "json_schema wird vom Backend moeglicherweise "
                                 "nicht unterstuetzt"
                             )
-                        if "reasoning_effort" in detail.lower():
+                        if "reasoning_effort" in detail:
                             hints.append(
                                 "reasoning_effort entfernen; das Backend lehnt den Parameter ab"
                             )
                         hint = (" Hinweise: " + "; ".join(hints)) if hints else ""
                         raise AppError(
                             f"Inferenz-Endpunkt lehnt die Anfrage ab (HTTP "
-                            f"{response.status_code}): {detail}{hint}",
+                            f"{response.status_code}).{hint}",
                             category="inference_configuration",
                             code=2,
                         )

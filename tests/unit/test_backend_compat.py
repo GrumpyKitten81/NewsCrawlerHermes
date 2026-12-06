@@ -157,3 +157,55 @@ def test_empty_content_accepts_only_full_reasoning_json():
     finally:
         client.close()
     assert error.value.code == 30 and len(calls) == 3
+
+
+@pytest.mark.parametrize("status", [400, 422])
+def test_backend_error_does_not_expose_private_response(status):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(
+            status,
+            json={"error": "response_format rejected; PRIVATE_PROFILE_AND_KEY"},
+        )
+
+    client = StrataClient(
+        InferenceSettings(), "test-key", Deadline(30), httpx.MockTransport(handler)
+    )
+    try:
+        with pytest.raises(AppError) as error:
+            client.request("Private profile", {}, ProbeResponse)
+    finally:
+        client.close()
+    assert error.value.code == 2 and error.value.category == "inference_configuration"
+    assert "PRIVATE_PROFILE_AND_KEY" not in str(error.value)
+    assert "output_mode" in str(error.value) and len(calls) == 1
+
+
+def test_backend_error_body_read_is_bounded():
+    class LargeError(httpx.SyncByteStream):
+        chunks = 0
+        closed = False
+
+        def __iter__(self):
+            for _ in range(1000):
+                self.chunks += 1
+                yield b"x" * 4096
+
+        def close(self):
+            self.closed = True
+
+    stream = LargeError()
+    client = StrataClient(
+        InferenceSettings(),
+        "test-key",
+        Deadline(30),
+        httpx.MockTransport(lambda request: httpx.Response(400, stream=stream)),
+    )
+    try:
+        with pytest.raises(AppError):
+            client.request("Private profile", {}, ProbeResponse)
+    finally:
+        client.close()
+    assert stream.chunks == 1 and stream.closed
