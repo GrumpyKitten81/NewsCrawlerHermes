@@ -35,6 +35,28 @@ explizit geprüfte Option `reasoning_effort="none"` beseitigten diese Fehler im
 20-Artikel-Test (20 vollständige gültige IDs, etwa 6,5 Sekunden). Die Datenbank-IDs
 bleiben dabei unverändert. Keine stille Parameterentfernung und kein Cloud-Fallback.
 
+## Modell-Backends: LM Studio und Ollama
+
+LM Studio (localhost:1234, Modell `qwen/qwen3.5-9b`) wurde real validiert:
+`doctor --inference` (Erreichbarkeit über `/v1/models`-Fallback, Modellpräsenz,
+strukturierte Probe) und ein vollständiger Lauf `run-67484d24…` mit drei
+Opt-in-Quellen: 111 geladen, 111 bewertet, 32 relevant, 7 ausgewählt,
+Newsletter `newsletter-0c542105…` gerendert, Exit 0. Dieses Backend verlangt
+`output_mode = "json_schema"` (es lehnt `json_object` mit HTTP 400 ab — die
+Fehlermeldung nennt jetzt `output_mode` als Stellschraube) und legt die
+generierte Antwort vollständig in `reasoning_content` ab; akzeptiert wird das
+nur bei gesamtfeldweiser Schema-Validierung. Authentifizierung: keines
+(`require_api_key = false`).
+
+Ollama ist auf dieser Maschine nicht installiert; die Kompatibilität ist
+offline über Vertragstests abgedeckt (Modellliste, fehlender
+`Authorization`-Header, abgelehnte `response_format`/`reasoning_effort`-Parameter
+mit handlungsweisenden Meldungen, abgeschnittene Antworten). Ein Live-Smoke-Lauf
+steht aus und wird nachgereicht, sobald eine Ollama-Instanz verfügbar ist.
+
+Strata bleibt regressionsgeprüft: identische Diagnose wie oben mit
+`/health`-Modellnachweis und strukturierter Probe unter `validated_json`.
+
 Alle acht RSS-/Atom-Quellen antworteten beim Live-Abruf erfolgreich. Je zwei echte
 Einträge wurden als Offline-Fixtures mit Herkunft und SHA-256 abgelegt.
 Die frühere HTML-Quelle Málaga (HTTP 403 / nicht erreichbar) ist entfernt; der

@@ -21,8 +21,8 @@ Interessenprofil und Regeln; persönliche Einstellungen und Plugins bleiben loka
 ## Vom Artikel zum Newsletter
 
 Die App sammelt Artikel aus deinen Quellen und bewertet sie mit einem lokalen
-Sprachmodell über Strata (OpenAI-kompatibler Endpunkt, standardmäßig
-`http://127.0.0.1:8080/v1`). Daraus entsteht ein personalisierter Newsletter mit
+OpenAI-kompatiblen Sprachmodell — standardmäßig Strata, alternativ Ollama und
+LM Studio (`require_api_key = false`). Daraus entsteht ein personalisierter Newsletter mit
 Originaltiteln und Quellenlinks, verfügbar als HTML, Markdown oder JSON und
 optional per E-Mail. Die Verarbeitung läuft manuell, als Dienst oder über Hermes.
 Es gibt keinen automatischen Cloud-Fallback: Inferenz läuft nur gegen den
@@ -68,8 +68,8 @@ opt-in-Beispielfeeds in [examples/sources.optin.toml](examples/sources.optin.tom
 
 - Einzelperson, lokal: Daten liegen in einem lokalen Verzeichnis mit SQLite;
   Mehrbenutzer- oder Gehostet-Betrieb ist nicht vorgesehen.
-- Bewertungsqualität hängt vom lokal betriebenem Modell ab; weitere lokale
-  Backends (Ollama, LM Studio) sind geplant, aber noch nicht umgesetzt.
+- Bewertungsqualität hängt vom lokal betriebenem Modell ab; unterstützt sind
+  Strata, Ollama und LM Studio (Details je Backend im Runbook).
 - Zeitplanung: Hermes Agent (empfohlen, `mode = "external"`) oder der
   Mitgelieferte Dienst `serve` — immer genau ein Scheduler aktiv.
 - Verfügbarkeit der Feeds entscheiden die Anbieter; Quellenfehler werden pro

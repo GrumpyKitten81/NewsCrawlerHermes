@@ -29,10 +29,15 @@ def strata_key(settings: Settings, config: Path) -> str:
                 value = text.strip()
         except (OSError, ValueError) as exc:
             raise AppError(
-                "Explizite Strata-Schlüsseldatei nicht lesbar.", category="configuration", code=2
+                "Explizite API-Key-Datei nicht lesbar.", category="configuration", code=2
             ) from exc
     if not value or any(c in value for c in "\r\n\0"):
+        if not settings.inference.require_api_key:
+            return ""
         raise AppError(
-            "Strata-Schlüssel fehlt oder ist ungültig.", category="authentication", code=2
+            "API-Key fehlt oder ist ungültig. Backends ohne Authentifizierung "
+            "(z. B. Ollama, LM Studio) mit require_api_key = false konfigurieren.",
+            category="authentication",
+            code=2,
         )
     return value

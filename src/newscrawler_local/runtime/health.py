@@ -67,31 +67,40 @@ def doctor(
         checks.append({"check": "database", "status": "error", "message": str(exc)})
         code = 2
     root = settings.inference.base_url.rsplit("/v1", 1)[0]
+    base = settings.inference.base_url
     try:
         with httpx.Client(timeout=5, trust_env=False, transport=transport) as client:
-            response = client.get(root + "/health")
-            response.raise_for_status()
-            health = response.json()
-        if (
-            health.get("service") != "strata"
-            or health.get("status") != "ok"
-            or not health.get("loaded")
-        ):
-            raise ValueError("Strata not ready")
+            ready: Record | None = None
+            try:
+                response = client.get(root + "/health")
+                response.raise_for_status()
+                health = response.json()
+                if health.get("status") == "ok" and health.get("loaded"):
+                    ready = {"model": health.get("model"), "loaded": True}
+            except (httpx.HTTPError, ValueError, TypeError):
+                pass
+            if ready is None:
+                # Generic OpenAI-compatible backends (Ollama, LM Studio) have no
+                # /health contract; a reachable /models endpoint marks readiness.
+                endpoint_probe = client.get(base + "/models")
+                if endpoint_probe.status_code in {200, 401, 403}:
+                    ready = {"model": None, "loaded": None}
+            if ready is None:
+                raise ValueError("inference endpoint not ready")
         checks.append(
             {
-                "check": "strata_health",
+                "check": "inference_health",
                 "status": "ok",
-                "model": health.get("model"),
-                "loaded": health.get("loaded"),
+                "model": ready.get("model"),
+                "loaded": ready.get("loaded"),
             }
         )
     except (httpx.HTTPError, ValueError, TypeError):
         checks.append(
             {
-                "check": "strata_health",
+                "check": "inference_health",
                 "status": "error",
-                "message": "Lokale Strata-Instanz nicht bereit.",
+                "message": "Lokaler Inferenz-Endpunkt nicht erreichbar.",
             }
         )
         code = code or 30

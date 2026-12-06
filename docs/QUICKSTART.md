@@ -10,10 +10,12 @@ Both run the same application core; nothing here requires editing repository fil
 
 - Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/)
   0.12.19 to <0.14 on the machine that runs the app.
-- A local language-model endpoint served by Strata (OpenAI-compatible API;
-  default `http://127.0.0.1:8080/v1`) with a loaded model. The app never
-  starts, stops or replaces the model server, and never falls back to a cloud
-  provider. Strata is operated separately; see the Runbook for the key wiring.
+- A local OpenAI-compatible model endpoint with a loaded model: Strata
+  (default `http://127.0.0.1:8080/v1`), Ollama
+  (`http://localhost:11434/v1`) or LM Studio (`http://localhost:1234/v1`).
+  The app never starts, stops or replaces the model server, and never falls
+  back to a cloud provider. Backends other than Strata set
+  `require_api_key = false`; per-backend details in the Runbook.
 - For scheduling: [Hermes Agent](https://hermes-agent.nousresearch.com) with its
   cron scheduler running. Scheduling can also use the built-in `serve` mode.
 

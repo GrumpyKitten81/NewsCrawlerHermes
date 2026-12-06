@@ -9,8 +9,10 @@ Datenträger liegen, außerhalb synchronisierter Cloud-/Netzlaufwerke.
 
 Benötigt werden Python 3.12+ und
 [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.19 bis <0.14.
-Für Bewertung und Kuratierung eine lokale Strata-Instanz mit geladenem Modell
-bereitstellen; der Standardendpunkt ist `http://127.0.0.1:8080/v1`.
+Für Bewertung und Kuratierung ein lokales OpenAI-kompatibles Inferenz-Backend
+mit geladenem Modell bereitstellen (Strata als Standard, alternativ Ollama oder
+LM Studio; siehe „Modell-Backends“). Der Standardendpunkt ist
+`http://127.0.0.1:8080/v1`.
 
 Im Checkout die gelockten Abhängigkeiten installieren und initialisieren:
 
@@ -69,6 +71,51 @@ beziehen sich auf die Konfigurationsdatei. `~` bezeichnet den aktuellen Benutzer
 benannte Benutzerpfade wie `~anderer-benutzer` werden plattformübergreifend abgewiesen.
 Standarddaten liegen in den von `platformdirs` bestimmten Benutzerverzeichnissen,
 Exporte unter `newsletters/`.
+
+## Modell-Backends (Strata, Ollama, LM Studio)
+
+Alle Backends sprechen die OpenAI-Chat-Completions-API auf einer
+Loopback-Adresse unter `/v1` (Port erforderlich). Es gibt keinen automatischen
+Fallback: immer genau der konfigurierte Endpunkt wird verwendet.
+
+| Backend | `base_url` | API-Key | `output_mode` |
+| --- | --- | --- | --- |
+| Strata (Standard) | `http://127.0.0.1:8080/v1` | erforderlich | `validated_json` |
+| Ollama | `http://localhost:11434/v1` | keiner (`require_api_key = false`) | `validated_json` |
+| LM Studio | `http://localhost:1234/v1` | keiner (`require_api_key = false`) | `json_schema` |
+
+Beispiel für einen Backend ohne Authentifizierung:
+
+```toml
+[inference]
+base_url = "http://localhost:11434/v1"
+model = "qwen3:8b"
+require_api_key = false
+```
+
+- `require_api_key = false` verzichtet auf den `Authorization`-Header, wenn
+  kein Schlüssel gefunden wird; die Fehlermeldung bei fehlendem Schlüssel nennt
+  diese Option.
+- Lehnt das Backend `response_format` oder `reasoning_effort` ab (HTTP 400/422),
+  nennt die Fehlermeldung den betroffenen Parameter und den passenden
+  Konfigurationsschlüssel.
+- Chat-Templates mit Thinking-Ausgabe (z. B. LM Studio) legen die completions
+  manchmal ausschließlich in `reasoning_content`. Akzeptiert wird dieses Feld
+  nur, wenn es vollständig gegen das Antwortschema validiert — niemals
+ teilweise Prosa.
+- Nach jeder Umkonfiguration `doctor --inference --json` ausführen; es prüft
+  Erreichbarkeit (`/health`, sonst `/v1/models`), Modellpräsenz und eine
+  strukturierte Test-Completion gegen das aktive Backend.
+
+Reale Smoke-Tests pro Backend (Modell geladen, dann):
+
+```sh
+uv run --locked newscrawler-local --config ./config.toml doctor --inference --json
+uv run --locked newscrawler-local --config ./config.toml run --once --json
+```
+
+Der dokumentierte Stand der Live-Validierung steht in
+[VALIDATION.md](VALIDATION.md).
 
 ## Quellen vor dem ersten Lauf konfigurieren
 

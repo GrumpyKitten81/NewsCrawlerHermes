@@ -38,6 +38,7 @@ class InferenceSettings(SettingsModel):
     reasoning_effort: Literal["none", "low", "medium", "high"] | None = None
     model: Annotated[str, Field(min_length=1)] = "qwen3.8-flash-next-iq3_s"
     api_key_env: str = "NEWSCRAWLER_STRATA_API_KEY"
+    require_api_key: bool = True
     output_mode: Literal["validated_json", "json_schema"] = "validated_json"
     connect_timeout_seconds: PositiveInt = 5
     read_timeout_seconds: PositiveInt = 180

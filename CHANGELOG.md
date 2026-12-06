@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Lokale Inferenz-Backends über Strata hinaus: optionale Authentifizierung
+  (`require_api_key = false` für Ollama/LM Studio), backend-neutrale
+  Health-Prüfung (`/health`, sonst `/v1/models`), handlungsweisende Fehler bei
+  abgelehnten `response_format`-/`reasoning_effort`-Parametern und Annahme
+  schema-gültiger `reasoning_content`-Antworten. RUNBOOK-Abschnitt
+  „Modell-Backends“ mit Smoke-Test-Anleitung; LM Studio live validiert
+  (siehe VALIDATION), Ollama offline vertraglich getestet.
 - Englischsprachiges README (`README.md`, deutsch erhalten in `README.de.md`)
   und agent-erster Quickstart `docs/QUICKSTART.md` inkl. kopierbarem
   Hermes-Prompt, Beispielbericht und manuellem Entwickler-Fallback.

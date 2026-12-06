@@ -21,8 +21,8 @@ and rules; personal settings and plugins stay local.
 ## From article to newsletter
 
 The app collects articles from your sources and evaluates them with a local
-language model served by Strata (an OpenAI-compatible endpoint, by default
-`http://127.0.0.1:8080/v1`). The result is a personalised newsletter with
+OpenAI-compatible language model — Strata by default, or Ollama and LM Studio
+(`require_api_key = false`). The result is a personalised newsletter with
 original titles and source links, available as HTML, Markdown or JSON, and
 optionally by e-mail. Processing runs manually, as a service, or through
 Hermes Agent. There is no automatic cloud fallback: inference happens only
@@ -71,8 +71,8 @@ English.
 
 - Single-user, local-first: data lives in a local directory and SQLite
   database; multi-user or hosted deployments are out of scope.
-- Evaluation quality depends on the model you serve locally; additional local
-  backends (Ollama, LM Studio) are tracked, not yet implemented.
+- Evaluation quality depends on the model you serve locally (Strata, Ollama
+  and LM Studio are supported; see the Runbook for per-backend settings).
 - Scheduling: Hermes Agent (recommended, `mode = "external"`) or the built-in
   `serve` service — exactly one scheduler at a time.
 - Feed availability is the publishers' decision; source failures are reported

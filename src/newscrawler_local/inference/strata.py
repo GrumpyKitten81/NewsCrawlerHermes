@@ -25,9 +25,10 @@ class StrataClient:
     ):
         self.settings = settings
         self.deadline = deadline
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
         self.client = httpx.Client(
             base_url=settings.base_url.rstrip("/") + "/",
-            headers={"Authorization": f"Bearer {key}"},
+            headers=headers,
             trust_env=False,
             follow_redirects=False,
             transport=transport,
@@ -47,17 +48,40 @@ class StrataClient:
                 with self.client.stream(method, path, json=body, timeout=timeout) as response:
                     if response.status_code in {401, 403}:
                         raise AppError(
-                            "Strata-Authentifizierung fehlgeschlagen.",
+                            "Authentifizierung am Inferenz-Endpunkt fehlgeschlagen.",
                             category="authentication",
                             code=2,
                         )
                     if response.status_code == 429 or response.status_code >= 500:
                         raise httpx.HTTPStatusError(
-                            "Temporary Strata failure", request=response.request, response=response
+                            "Temporary inference backend failure",
+                            request=response.request,
+                            response=response,
+                        )
+                    if response.status_code in {400, 422}:
+                        detail = response.read().decode("utf-8", "replace")[:400]
+                        hints: list[str] = []
+                        if "response_format" in detail.lower():
+                            hints.append(
+                                "output_mode = \"validated_json\" pruefen; "
+                                "json_schema wird vom Backend moeglicherweise "
+                                "nicht unterstuetzt"
+                            )
+                        if "reasoning_effort" in detail.lower():
+                            hints.append(
+                                "reasoning_effort entfernen; das Backend lehnt den Parameter ab"
+                            )
+                        hint = (" Hinweise: " + "; ".join(hints)) if hints else ""
+                        raise AppError(
+                            f"Inferenz-Endpunkt lehnt die Anfrage ab (HTTP "
+                            f"{response.status_code}): {detail}{hint}",
+                            category="inference_configuration",
+                            code=2,
                         )
                     if response.status_code >= 300:
                         raise AppError(
-                            f"Strata lehnt die Anfrage ab (HTTP {response.status_code}).",
+                            f"Inferenz-Endpunkt lehnt die Anfrage ab "
+                            f"(HTTP {response.status_code}).",
                             category="inference_configuration",
                             code=2,
                         )
@@ -67,7 +91,7 @@ class StrataClient:
                         data.extend(chunk)
                         if len(data) > 2_000_000:
                             raise AppError(
-                                "Strata-Antwort überschreitet das Limit.",
+                                "Inferenz-Antwort überschreitet das Limit.",
                                 category="inference_response",
                                 code=30,
                             )
@@ -78,7 +102,7 @@ class StrataClient:
             except (httpx.HTTPError, ValueError) as exc:
                 if attempt == self.settings.max_retries:
                     raise AppError(
-                        "Strata nicht erreichbar oder keine gültige API-Antwort.",
+                        "Inferenz-Endpunkt nicht erreichbar oder keine gültige API-Antwort.",
                         category="inference_transport",
                         code=30,
                     ) from exc
@@ -91,7 +115,9 @@ class StrataClient:
             return [str(item["id"]) for item in response["data"]]
         except (KeyError, TypeError) as exc:
             raise AppError(
-                "Ungültige Modellliste von Strata.", category="inference_response", code=30
+                "Ungültige Modellliste vom Inferenz-Endpunkt.",
+                category="inference_response",
+                code=30,
             ) from exc
 
     def request(self, system: str, payload: Record, schema: type[T]) -> T:
@@ -125,11 +151,20 @@ class StrataClient:
                 choice = response["choices"][0]
                 if choice.get("finish_reason") not in {None, "stop"}:
                     raise ValueError("Incomplete output")
-                return schema.model_validate_json(choice["message"]["content"])
+                message = choice["message"]
+                content = str(message.get("content") or "")
+                if not content.strip() and isinstance(message.get("reasoning_content"), str):
+                    # Some backends (e.g. LM Studio with reasoning chat
+                    # templates) route the whole generation into
+                    # reasoning_content. Accept it only when the entire field
+                    # validates against the schema, never partial prose.
+                    content = message["reasoning_content"]
+                return schema.model_validate_json(content)
             except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
                 if correction:
                     raise AppError(
-                        "Strata liefert keine vertragskonforme vollständige JSON-Antwort.",
+                        "Inferenz-Endpunkt liefert keine vertragskonforme vollständige "
+                        "JSON-Antwort.",
                         category="inference_response",
                         code=30,
                     ) from exc
