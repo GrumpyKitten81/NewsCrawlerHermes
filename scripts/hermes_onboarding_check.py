@@ -138,7 +138,8 @@ def main() -> None:
         )
     if not state["wrapper_script_present"]:
         steps.append(
-            f"wrapper: uv run --locked python scripts/render_hermes.py --app {checkout}"
+            f"wrapper: uv run --locked python scripts/render_hermes.py --app"
+            f" {checkout / '.venv' / 'bin' / 'newscrawler-local'}"
             f" --config {checkout / 'config.toml'} --output {hermes_home / 'scripts'}"
             f" --name {args.script_name}"
         )

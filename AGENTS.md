@@ -32,6 +32,8 @@ When this repository is the target for Hermes Agent work, start here:
 
 | Path | Role |
 | --- | --- |
+| `docs/ONBOARDING.md` | Authoritative zero-manual onboarding workflow (setup from a checkout via Hermes); start here when asked to set the app up |
+| `scripts/hermes_onboarding_check.py` | Read-only preflight: machine-readable state and next steps (`--json`) |
 | `integrations/hermes/README.md` | Integration guide: skill install, cron wrapper, timeouts, key reference |
 | `integrations/hermes/newscrawler-local/SKILL.md` | Interactive Hermes skill; copy into the active Hermes profile as `skills/newscrawler-local/SKILL.md` |
 | `integrations/hermes/newscrawler_job.py` | Deterministic `--no-agent` script-job wrapper (stdlib only) |

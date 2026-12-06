@@ -78,10 +78,11 @@ Ursache sachlich melden, `resume --run-id <id>` anbieten, **Cron nicht anlegen**
 2. Wrapper:
 
    ```sh
-   uv run --locked python scripts/render_hermes.py --app <checkout> \
+   uv run --locked python scripts/render_hermes.py --app <checkout>/.venv/bin/newscrawler-local \
      --config <checkout>/config.toml --output ~/.hermes/scripts
    ```
 
+   `--app` ist die ausführbare CLI (venv-Binary), nicht das Checkout-Verzeichnis.
    Bestehende Datei → Schritt überspringen (`open("x")` schlägt fehl; nicht
    ersetzen). Timeout-Kette einhalten: Inferenz < App-Lauf (1800 s) < Wrapper
    (1860 s) < Hermes-Skriptbudget.
