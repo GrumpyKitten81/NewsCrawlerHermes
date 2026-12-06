@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Zero-Manual-Onboarding über Hermes: Agenten-Ablauf `docs/ONBOARDING.md`,
+  lesbarer Preflight `scripts/hermes_onboarding_check.py` (`--json`),
+  `render_hermes.py --name` für benannte, nicht überschreibende Wrapper.
 - Beispiel-Newsletter aus synthetischen Artikeln (`examples/sample_digest/`,
   reproduzierbar über `scripts/generate_sample_digest.py`) und opt-in-Beispielfeeds
   (`examples/sources.optin.toml`); Standardkonfiguration bleibt quellenleer.

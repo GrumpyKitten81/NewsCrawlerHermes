@@ -50,6 +50,11 @@ Die Konfiguration kann ausdrücklich `~/.hermes/.env` mit dem Variablennamen
 Messenger-Zustellung ist eine separate Betreiberentscheidung; `--deliver local`
 vermeidet externen Versand. Nach Moduswechsel genau einen Scheduler aktiv lassen.
 
+Der vollständige Zero-Manual-Ablauf (Agent richtet Checkout, Konfiguration,
+Validierung und Cron-Job selbstständig und idempotent ein) steht in
+[docs/ONBOARDING.md](../../docs/ONBOARDING.md); Zustand und nächste Schritte
+liefern `scripts/hermes_onboarding_check.py --json` read-only.
+
 Für eine first-run-Validierung ohne eigene Quellen eignet der synthetische
 Beispiel-Newsletter (`examples/sample_digest/`, Anleitung in
 [docs/SAMPLE.md](../../docs/SAMPLE.md)): Renderer und Formate sind identisch zur
