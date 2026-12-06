@@ -48,11 +48,16 @@ generierte Antwort vollständig in `reasoning_content` ab; akzeptiert wird das
 nur bei gesamtfeldweiser Schema-Validierung. Authentifizierung: keines
 (`require_api_key = false`).
 
-Ollama ist auf dieser Maschine nicht installiert; die Kompatibilität ist
-offline über Vertragstests abgedeckt (Modellliste, fehlender
-`Authorization`-Header, abgelehnte `response_format`/`reasoning_effort`-Parameter
-mit handlungsweisenden Meldungen, abgeschnittene Antworten). Ein Live-Smoke-Lauf
-steht aus und wird nachgereicht, sobald eine Ollama-Instanz verfügbar ist.
+Ollama wurde nachinstalliert und live validiert (Homebrew, Modell
+`llama3.2:3b`, keyless, `validated_json`): `doctor --inference` ok
+(`/v1/models`-Fallback, Modellpräsenz, strukturierte Probe). Im ersten
+vollständigen Lauf kopierte das kleine Modell Artikel-IDs in 20er-Batches
+nicht zuverlässig (Exit 30, Fehler pro Quelle gemeldet, Newsletter trotzdem
+gerendert); mit `max_batch_articles = 5` blieb eine Quelle übrig, und ein
+Wiederaufnahme-Lauf bewertete die offenen Artikel fehlerfrei fertig —
+Abschlusslauf erfolgreich, alle 111 Artikel bewertet, Newsletter gerendert,
+Exit 0.Kernbeobachtung: kleine Modelle brauchen kleine Batches; die
+Fehlerprotokoll-/Wiederaufnahme-Strategie trägt das.
 
 Strata bleibt regressionsgeprüft: identische Diagnose wie oben mit
 `/health`-Modellnachweis und strukturierter Probe unter `validated_json`.

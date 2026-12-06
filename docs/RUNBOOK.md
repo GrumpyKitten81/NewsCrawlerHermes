@@ -103,6 +103,9 @@ require_api_key = false
   manchmal ausschließlich in `reasoning_content`. Akzeptiert wird dieses Feld
   nur, wenn es vollständig gegen das Antwortschema validiert — niemals
  teilweise Prosa.
+- Kleine Modelle (z. B. 3B) kopieren Artikel-IDs in großen Batches oft nicht
+  zuverlässig; dann `max_batch_articles` verkleinern (z. B. 5). Fehlgeschlagene
+  Batches bleiben offen und werden vom nächsten Lauf automatisch neu bewertet.
 - Nach jeder Umkonfiguration `doctor --inference --json` ausführen; es prüft
   Erreichbarkeit (`/health`, sonst `/v1/models`), Modellpräsenz und eine
   strukturierte Test-Completion gegen das aktive Backend.

@@ -7,8 +7,8 @@
   Health-Prüfung (`/health`, sonst `/v1/models`), handlungsweisende Fehler bei
   abgelehnten `response_format`-/`reasoning_effort`-Parametern und Annahme
   schema-gültiger `reasoning_content`-Antworten. RUNBOOK-Abschnitt
-  „Modell-Backends“ mit Smoke-Test-Anleitung; LM Studio live validiert
-  (siehe VALIDATION), Ollama offline vertraglich getestet.
+  „Modell-Backends“ mit Smoke-Test-Anleitung; LM Studio und Ollama live validiert
+  (Ollama mit `max_batch_articles = 5` für 3B-Kleinmodelle; siehe VALIDATION).
 - Englischsprachiges README (`README.md`, deutsch erhalten in `README.de.md`)
   und agent-erster Quickstart `docs/QUICKSTART.md` inkl. kopierbarem
   Hermes-Prompt, Beispielbericht und manuellem Entwickler-Fallback.
