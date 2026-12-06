@@ -51,7 +51,10 @@ Bewertung: `pending`, `relevant`, `irrelevant`, `error`. Lauf: `running`, `succe
 `partial`, `failed`, `interrupted`. Newsletter: `ready`, `rendered`, `error`.
 SMTP: `pending`, `sending`, `sent`, `failed`, `unknown`.
 
-Strata bekommt nur den lokalen expliziten Endpoint und den dedizierten Schlüssel.
+Lokale Inferenz bleibt der Standard. `provider="openrouter"` benötigt zusätzlich
+`allow_cloud=true`, den fest begrenzten HTTPS-Endpunkt und einen dedizierten
+Schlüssel. Derselbe API-Adapter und dieselbe Pipeline verarbeiten beide Pfade.
+Es gibt keinen automatischen Wechsel zwischen lokaler Inferenz und Cloud.
 Große UUIDs werden im Modellaufruf auf kurze temporäre IDs abgebildet und nach
 strenger Prüfung zurückübersetzt. `reasoning_effort` wird nur bei expliziter
 Konfiguration gesendet; die Beispielkonfiguration nutzt das lokal geprüfte `none`.
@@ -104,3 +107,12 @@ Für den übergreifenden Bewertungsfingerprint werden auch aktivierte, nicht aus
 Plugins gelesen, aber nicht ausgeführt. Fehlende nicht ausgewählte Plugins blockieren
 einen gezielten Lauf nicht. Selektoren und Plugin-Code sind nie Bestandteil normaler
 Fehlermeldungen. Details: [Quellen und Plugins](SOURCES.md).
+
+## Explizite OpenRouter-Inferenz
+
+Der Provider ist Teil des Bewertungsfingerprints. OpenRouter verwendet ein explizites
+Modell, strenge Parameterunterstützung, deaktivierte Anbieterfallbacks und die
+Datenrichtlinie `data_collection="deny"`. API-Fehler, fehlende Modelle und
+Guthabenprobleme werden sichtbar; technische Fehler bleiben wiederaufnehmbar.
+Datentransfer, Kosten und der opt-in Live-Test sind im [Runbook](RUNBOOK.md) beschrieben.
+Andere Cloud-Endpunkte und CLI-Inferenzadapter sind nicht implementiert.

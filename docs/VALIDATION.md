@@ -199,3 +199,37 @@ zeigte jedoch zusätzlich Codepage-Fehler im neuen Hermes-Preflight. Dieser schr
 JSON nun explizit in UTF-8 und verwendet unter Windows `Scripts/newscrawler-local.exe`
 für Erkennung und Wrapperhinweise. Ein Regressionstest erzwingt `cp1252`, nutzt
 einen Unicode-Pfad und prüft die App-Erkennung. Lokal bestehen damit 145 Offline-Tests.
+
+## OpenRouter-Opt-in (2026-12-06)
+
+Hermes besitzt eine explizit nutzbare `OPENROUTER_API_KEY`-Quelle. Eine lesende
+OpenRouter-Authentifizierungsprüfung war mit HTTP 200 erfolgreich. Es wurde kein
+Schlüsselwert kopiert oder ausgegeben; die normale lokale App-Konfiguration blieb
+unverändert. Der Modellkatalog bestätigte JSON-/Schema-Unterstützung für das
+anschließend verwendete Modell `google/gemini-3.1-flash-lite`.
+
+`scripts/smoke_openrouter.py --allow-cloud --model google/gemini-3.1-flash-lite`
+mit ausdrücklich benannter Hermes-Schlüsseldatei verarbeitete eine erfundene
+Robotik-Nachricht und ein neutrales Testprofil über die reale OpenRouter-API:
+ein Abruf aus einem lokalen HTTP-Fake, eine Bewertung, ein relevanter und
+ausgewählter Artikel, erfolgreicher JSON-Newsletterexport, Exit 0. Die Datenbank
+und Exporte lagen nur in einem temporären Verzeichnis. Kein echtes Feed, kein
+persönliches Profil, kein SMTP und kein Scheduler wurden dafür verwendet.
+Das Ausgabetokenlimit betrug 256 je Anfrage, Transport-Retries waren deaktiviert.
+Dies bestätigt die technische Funktion, keine fachliche Qualitätsmetrik.
+
+166 Offline-Tests sowie Ruff, Formatprüfung und Mypy bestanden. Zusätzliche
+Vertragstests prüfen Cloud-Opt-in, Endpunktbegrenzung, getrennte Schlüsselquellen,
+Schema-/Parametervertrag, Authentifizierungs-/Guthaben-/Modellfehler, HTTP-200-
+Fehlerantworten, ausbleibende Redirects/Fallbacks, Cachewechsel sowie Wiederaufnahme
+nach Cloud-Fehlern. Beide Pfade nutzen dieselbe Pipeline.
+
+Claude und Codex sind auf diesem Rechner als CLI vorhanden; ein Prozessadapter
+für deren Nutzung als Inferenzbackend ist nicht implementiert. Das ist keine
+Voraussetzung für den auf OpenRouter begrenzten Umfang von Issue #6.
+
+Wheel, Quelldistribution und natives macOS-arm64-Bundle wurden nach dem Umbau
+gebaut. Das installierte Wheel und Bundle bestanden die synthetischen lokalen
+HTML-/Plugin-Pipelineprüfungen außerhalb des Checkouts. Private Betreiberdateien
+sind nicht im Quellarchiv enthalten. Auch die neuen/geänderten Dateien enthielten
+beim exakten Vergleich mit den bekannten lokalen Geheimniswerten keinen Treffer.

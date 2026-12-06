@@ -307,3 +307,80 @@ Optionale Commit-Hooks: `uv run --locked pre-commit install`.
 
 Weitere Details: [Teststrategie](TESTING.md), [Paket- und Bundle-Builds](../packaging/README.md),
 [Validierungsnachweise](VALIDATION.md) und [offene Abnahmen](ROADMAP.md).
+
+## OpenRouter ausdrücklich aktivieren
+
+Lokale Inferenz bleibt der Standard. OpenRouter ist der einzige unterstützte
+Cloud-Endpunkt; weder ein lokaler Fehler noch ein vorhandener Hermes-Schlüssel
+aktiviert Cloud-Nutzung. Im bestehenden `[inference]`-Abschnitt beispielsweise:
+
+```toml
+[inference]
+provider = "openrouter"
+allow_cloud = true
+base_url = "https://openrouter.ai/api/v1"
+model = "google/gemini-3.1-flash-lite"
+output_mode = "json_schema"
+require_api_key = true
+api_key_env = "NEWSCRAWLER_OPENROUTER_API_KEY"
+api_key_file = "~/.hermes/.env"
+api_key_file_variable = "OPENROUTER_API_KEY"
+max_batch_articles = 5
+max_output_tokens = 2048
+max_retries = 2
+```
+
+Das ist eine ausdrückliche Freigabe zur Übertragung des geladenen Interessenprofils,
+der jeweiligen Quellenregeln sowie Artikelvorschauen an OpenRouter und den dort
+gewählten Modellanbieter: temporäre Artikel-IDs, Quellen-IDs, Sprache, Titel bis
+300 Zeichen, Teaser bis 500 Zeichen zur Bewertung beziehungsweise bis 200 Zeichen
+zur Kuratierung. Die App sendet keine Datenbankdatei oder Profil-Datei als Anhang;
+der Profiltext ist Bestandteil der Anfrage. API-Schlüssel gehen nur als
+Authentifizierungsheader an OpenRouter. Die dedizierte Umgebungsvariable hat
+Vorrang vor der ausdrücklich benannten Schlüsseldatei. Keine automatische Suche
+in Hermes-Profilen und kein Übernehmen des lokalen Strata-Schlüssels.
+
+Die API verwendet ein ausdrücklich gewähltes Modell, keinen Auto-Router und keine
+Modellliste für Fallbacks. `require_parameters=true` verhindert das stille Ignorieren
+angefragter Parameter; `allow_fallbacks=false` deaktiviert OpenRouters Anbieterfallbacks.
+`data_collection="deny"` schränkt die Anbieterauswahl gemäß OpenRouter-Datenrichtlinien
+ein, ist aber keine Zusicherung lokaler Verarbeitung oder vollständiger Nicht-Speicherung.
+Siehe [OpenRouter Routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+und [Structured Outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
+Nicht unterstützte Formate/Parameter liefern Fehler statt stiller Anpassungen.
+`reasoning_effort` wird bei OpenRouter in `reasoning.effort` abgebildet; die
+Unterstützung hängt vom konkreten Modell ab. Bei Umstellung von Strata dessen
+`reasoning_effort`-Eintrag gegebenenfalls entfernen.
+
+`doctor --inference` prüft die Modellliste und führt eine kostenpflichtige kleine
+Completion aus. `doctor` ohne `--inference` prüft bei OpenRouter nur die Erreichbarkeit
+über `/models`, nicht Konto, Guthaben oder Modellqualität. HTTP 402 meldet
+Guthaben-/Ausgabenlimits mit Exit 2; 401/403 Authentifizierungsprobleme, 404 ein
+nicht verfügbares Modell bzw. einen Endpunkt. Bei 429/5xx gelten die konfigurierten
+begrenzten Wiederholungen und die Gesamtdeadline. Auch fehlgeschlagene oder
+wiederholte Anfragen können Kosten verursachen; die App ersetzt kein Kontobudget.
+Preise, Kontext- und Ratenlimits sind modell-/anbieterabhängig und vor Nutzung im
+[Modellkatalog](https://openrouter.ai/models) und unter
+[Limits](https://openrouter.ai/docs/api/reference/limits) zu prüfen. Ausgabenlimits
+im OpenRouter-Konto bzw. am Schlüssel setzen. Ein eingestelltes Modell wird nicht
+automatisch ersetzt: explizit ein neues Modell konfigurieren und erneut prüfen.
+Provider-, Endpoint-, Modell- und Revisionswechsel ändern den Bewertungsfingerprint;
+bereits ausgegebene Artikel bleiben gegen erneute Ausgabe geschützt.
+
+Ein kleiner echter End-to-End-Test mit ausschließlich erfundenen Daten, temporärer
+Datenbank und neutralem Profil (kein SMTP, keine echten Nachrichtenquellen):
+
+```sh
+uv run --locked python scripts/smoke_openrouter.py --allow-cloud --model google/gemini-3.1-flash-lite --key-file ~/.hermes/.env
+```
+
+Dieser Test ist kostenpflichtig und gehört nicht zu den Standardtests. Er verlangt
+`--allow-cloud`, verwendet JSON-Schema und maximal 256 Ausgabetokens pro Anfrage.
+Die bestehende lokale Konfiguration wird nicht verändert. Zur Rückkehr zum lokalen
+Modell `provider="local"`, `allow_cloud=false`, lokalen Endpunkt und dessen Modell
+sowie Schlüsselreferenz setzen. Es findet kein automatischer Wechsel statt.
+
+Claude- und Codex-CLI sind keine unterstützten Inferenzbackends dieser Version.
+Eine spätere CLI-Anbindung benötigt einen eigenen Prozessadapter mit kontrollierten
+Rechten, Zeitlimits und demselben JSON-/ID-Vertrag; sie startet nicht implizit durch
+die Auswahl von OpenRouter.

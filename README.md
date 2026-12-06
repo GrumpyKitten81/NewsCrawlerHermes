@@ -22,7 +22,8 @@ and rules; personal settings and plugins stay local.
 
 The app collects articles from your sources and evaluates them with a local
 OpenAI-compatible language model — Strata by default, or Ollama and LM Studio
-(`require_api_key = false`). The result is a personalised newsletter with
+(`require_api_key = false`). OpenRouter is available as an explicitly enabled
+cloud alternative. The result is a personalised newsletter with
 original titles and source links, available as HTML, Markdown or JSON, and
 optionally by e-mail. Processing runs manually, as a service, or through
 Hermes Agent. There is no automatic cloud fallback: inference happens only
@@ -71,8 +72,8 @@ English.
 
 - Single-user, local-first: data lives in a local directory and SQLite
   database; multi-user or hosted deployments are out of scope.
-- Evaluation quality depends on the model you serve locally (Strata, Ollama
-  and LM Studio are supported; see the Runbook for per-backend settings).
+- Evaluation quality depends on the selected model (local Strata, Ollama or
+  LM Studio; optionally OpenRouter with explicit cloud consent).
 - Scheduling: Hermes Agent (recommended, `mode = "external"`) or the built-in
   `serve` service — exactly one scheduler at a time.
 - Feed availability is the publishers' decision; source failures are reported

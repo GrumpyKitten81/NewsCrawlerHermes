@@ -1,4 +1,4 @@
-"""Explicit local Chat Completions adapter with bounded retries and validation."""
+"""Explicit local/OpenRouter Chat Completions adapter with bounded retries and validation."""
 
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ class StrataClient:
         deadline: Deadline,
         transport: httpx.BaseTransport | None = None,
     ):
+        settings = InferenceSettings.model_validate(settings.model_dump())
+        if settings.provider == "openrouter" and not key.strip():
+            raise AppError("OpenRouter API-Key fehlt.", category="authentication", code=2)
         self.settings = settings
         self.deadline = deadline
         headers = {"Authorization": f"Bearer {key}"} if key else {}
@@ -52,7 +55,13 @@ class StrataClient:
                             category="authentication",
                             code=2,
                         )
-                    if response.status_code == 429 or response.status_code >= 500:
+                    if response.status_code == 402:
+                        raise AppError(
+                            "OpenRouter-Guthaben oder Ausgabenlimit prüfen (HTTP 402).",
+                            category="inference_credits",
+                            code=2,
+                        )
+                    if response.status_code in {408, 429} or response.status_code >= 500:
                         raise httpx.HTTPStatusError(
                             "Temporary inference backend failure",
                             request=response.request,
@@ -107,6 +116,12 @@ class StrataClient:
                 parsed = json.loads(data)
                 if not isinstance(parsed, dict):
                     raise ValueError("Not an object")
+                if "error" in parsed:
+                    raise AppError(
+                        "Inferenz-Anbieter meldet einen Fehler; offene Arbeit bleibt erhalten.",
+                        category="inference_provider",
+                        code=30,
+                    )
                 return parsed
             except (httpx.HTTPError, ValueError) as exc:
                 if attempt == self.settings.max_retries:
@@ -151,8 +166,17 @@ class StrataClient:
             "response_format": response_format,
             "max_tokens": self.settings.max_output_tokens,
         }
+        if self.settings.provider == "openrouter":
+            body["provider"] = {
+                "require_parameters": True,
+                "allow_fallbacks": False,
+                "data_collection": "deny",
+            }
         if self.settings.reasoning_effort is not None:
-            body["reasoning_effort"] = self.settings.reasoning_effort
+            if self.settings.provider == "openrouter":
+                body["reasoning"] = {"effort": self.settings.reasoning_effort}
+            else:
+                body["reasoning_effort"] = self.settings.reasoning_effort
         # Exactly one controlled correction for malformed/truncated structured output.
         for correction in range(2):
             response = self._json("POST", "chat/completions", body)

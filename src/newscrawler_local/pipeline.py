@@ -174,6 +174,7 @@ def run_pipeline(
                     "model_revision": settings.inference.model_revision,
                     "reasoning_effort": settings.inference.reasoning_effort,
                     "endpoint": settings.inference.base_url,
+                    "provider": settings.inference.provider,
                     "format": settings.inference.output_mode,
                     "prompt": PROMPT_VERSION,
                 }

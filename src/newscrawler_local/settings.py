@@ -29,6 +29,8 @@ class SettingsModel(BaseModel):
 
 
 class InferenceSettings(SettingsModel):
+    provider: Literal["local", "openrouter"] = "local"
+    allow_cloud: bool = False
     base_url: str = "http://127.0.0.1:8080/v1"
     api_key_file: str | None = None
     api_key_file_variable: str | None = None
@@ -46,9 +48,23 @@ class InferenceSettings(SettingsModel):
     max_batch_articles: PositiveInt = 20
     max_parallel_requests: Literal[1] = 1
 
-    @field_validator("base_url")
-    @classmethod
-    def local_endpoint(cls, value: str) -> str:
+    @model_validator(mode="after")
+    def selected_endpoint(self) -> "InferenceSettings":
+        value = self.base_url
+        if self.provider == "openrouter":
+            if not self.allow_cloud or value != "https://openrouter.ai/api/v1":
+                raise ValueError(
+                    "OpenRouter requires explicit cloud consent and its HTTPS endpoint"
+                )
+            if not self.require_api_key:
+                raise ValueError("OpenRouter requires authentication")
+            if "/" not in self.model or self.model.startswith("openrouter/"):
+                raise ValueError("Select an explicit OpenRouter model")
+            if self.api_key_env == "NEWSCRAWLER_STRATA_API_KEY":
+                self.api_key_env = "NEWSCRAWLER_OPENROUTER_API_KEY"
+            return self
+        if self.allow_cloud:
+            raise ValueError("Cloud consent requires provider=openrouter")
         url = urlsplit(value)
         if (
             url.scheme not in {"http", "https"}
@@ -63,7 +79,8 @@ class InferenceSettings(SettingsModel):
         # Accessing port also validates its syntax and range.
         if url.port is None:
             raise ValueError("an explicit local port is required")
-        return value.rstrip("/")
+        self.base_url = value.rstrip("/")
+        return self
 
     @field_validator("api_key_env")
     @classmethod

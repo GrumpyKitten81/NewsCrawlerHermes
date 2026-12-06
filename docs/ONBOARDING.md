@@ -121,3 +121,13 @@ Hinweis, dass Betrieb danach conversationell über den Skill läuft.
   vor Cron-Anlage validieren.
 - **Fehlschlag:** Kein aktiver Job nach fehlgeschlagener Validierung;
   fehlende Modell-/Strata-Instanz klar benennen und Betreiber entscheiden lassen.
+
+## Optional OpenRouter
+
+Standard bleibt lokale Inferenz. Ein vorhandener `OPENROUTER_API_KEY` in Hermes
+ist keine Freigabe zur Übertragung persönlicher Daten. OpenRouter nur nach
+ausdrücklicher Auswahl des Betreibers mit `provider="openrouter"` und
+`allow_cloud=true` konfigurieren; übertragenes Profil, Regeln, Artikelvorschauen
+und Nutzungskosten vorher erklären. Die vorhandene Schlüsseldatei ausdrücklich
+referenzieren, nicht kopieren oder ausgeben. Details und synthetischer Live-Test:
+[Runbook](RUNBOOK.md#openrouter-ausdrücklich-aktivieren).

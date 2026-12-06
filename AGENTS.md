@@ -40,7 +40,9 @@ When this repository is the target for Hermes Agent work, start here:
 | `scripts/render_hermes.py` | Renders a fixed-path `newscrawler_job.py` into the Hermes profile `scripts/` directory |
 | `README.md`, `docs/RUNBOOK.md` | Operator setup; optional `~/.hermes/.env` + `STRATA_API_KEY` for Strata only |
 
-Hermes schedules or invokes the installed CLI; Strata inference stays inside the app.
+Hermes schedules or invokes the installed CLI; inference stays inside the app.
+Local inference is the default. OpenRouter requires explicit operator opt-in;
+see `docs/RUNBOOK.md`. Never copy Hermes keys or silently switch providers.
 Use `mode="external"` with Hermes cron; keep exactly one scheduler active. Absolute
 app and config paths are required in skill/wrapper setup—do not guess credentials
 or profile contents from the repo tree.

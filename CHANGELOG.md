@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- OpenRouter als explizites Cloud-Opt-in mit dedizierter Schlüsselquelle, strengem
+  HTTPS-Endpunkt, sichtbaren Guthaben-/API-Fehlern und Provider-Cacheidentität.
+  Gemeinsamer Verarbeitungskern bleibt erhalten; kein automatischer Cloud-Fallback.
+- Reproduzierbarer opt-in OpenRouter-Smoke-Test mit ausschließlich synthetischen
+  Daten, temporärer Datenbank und maximal 256 Ausgabetokens pro Anfrage.
+
 - Hermes-Preflight schreibt JSON unabhängig von der Windows-Codepage in UTF-8
   und erkennt den nativen CLI-Pfad unter Windows (`Scripts/*.exe`).
 

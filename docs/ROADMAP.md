@@ -17,3 +17,7 @@ ist von vorhandener Hardware, Diensten und einem manuell bewerteten Datensatz ab
 Aktuelle Nachweise stehen in [VALIDATION.md](VALIDATION.md). Das ursprüngliche
 [Konzept](concept/UMSETZUNGSPLAN_LOKALE_APP.md) bleibt unverändert. Eine Weboberfläche,
 mehrere Nutzer und Volltext-Crawling gehören weiterhin zu optionalen Erweiterungen.
+
+OpenRouter ist als explizites Cloud-Opt-in über denselben Kern implementiert (Issue #6).
+Ein synthetischer Live-Lauf ist im Validierungsbericht dokumentiert. Weitere
+Cloud-Anbieter sowie Claude-/Codex-CLI als Backend sind separate Erweiterungen.

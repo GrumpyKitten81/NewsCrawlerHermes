@@ -32,6 +32,13 @@ def strata_key(settings: Settings, config: Path) -> str:
                 "Explizite API-Key-Datei nicht lesbar.", category="configuration", code=2
             ) from exc
     if not value or any(c in value for c in "\r\n\0"):
+        if settings.inference.provider == "openrouter":
+            raise AppError(
+                "OpenRouter API-Key fehlt oder ist ungültig. "
+                "NEWSCRAWLER_OPENROUTER_API_KEY oder explizite Schlüsseldatei konfigurieren.",
+                category="authentication",
+                code=2,
+            )
         if not settings.inference.require_api_key:
             return ""
         raise AppError(

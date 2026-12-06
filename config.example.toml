@@ -5,6 +5,8 @@ timezone = "Europe/Madrid"
 sources = []
 
 [inference]
+provider = "local"
+allow_cloud = false
 base_url = "http://127.0.0.1:8080/v1"
 model = "qwen3.8-flash-next-iq3_s"
 # Update when weights/runtime change under the same model name.

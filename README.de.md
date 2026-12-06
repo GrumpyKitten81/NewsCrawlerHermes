@@ -53,6 +53,9 @@ Beispiel-Newsletter (derselbe Renderer wie in Produktion, offline und
 reproduzierbar) liegt in [examples/sample_digest/](examples/sample_digest/);
 opt-in-Beispielfeeds in [examples/sources.optin.toml](examples/sources.optin.toml).
 
+OpenRouter steht optional nach ausdrücklicher Cloud-Freigabe zur Verfügung;
+Einrichtung und übertragene Daten sind im Runbook beschrieben.
+
 ## Einstieg und Dokumentation
 
 - [Quickstart (Englisch)](docs/QUICKSTART.md) — Agent-Einstieg und manueller Fallback

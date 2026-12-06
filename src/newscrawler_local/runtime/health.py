@@ -72,10 +72,16 @@ def doctor(
         with httpx.Client(timeout=5, trust_env=False, transport=transport) as client:
             ready: Record | None = None
             try:
+                if settings.inference.provider == "openrouter":
+                    raise ValueError("Use OpenRouter model discovery")
                 response = client.get(root + "/health")
                 response.raise_for_status()
                 health = response.json()
-                if health.get("status") == "ok" and health.get("loaded"):
+                if (
+                    isinstance(health, dict)
+                    and health.get("status") == "ok"
+                    and health.get("loaded")
+                ):
                     ready = {"model": health.get("model"), "loaded": True}
             except (httpx.HTTPError, ValueError, TypeError):
                 pass
@@ -90,6 +96,7 @@ def doctor(
         checks.append(
             {
                 "check": "inference_health",
+                "provider": settings.inference.provider,
                 "status": "ok",
                 "model": ready.get("model"),
                 "loaded": ready.get("loaded"),
@@ -100,7 +107,7 @@ def doctor(
             {
                 "check": "inference_health",
                 "status": "error",
-                "message": "Lokaler Inferenz-Endpunkt nicht erreichbar.",
+                "message": "Konfigurierter Inferenz-Endpunkt nicht erreichbar.",
             }
         )
         code = code or 30
