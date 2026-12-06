@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Englischsprachiges README (`README.md`, deutsch erhalten in `README.de.md`)
+  und agent-erster Quickstart `docs/QUICKSTART.md` inkl. kopierbarem
+  Hermes-Prompt, Beispielbericht und manuellem Entwickler-Fallback.
 - Zero-Manual-Onboarding über Hermes: Agenten-Ablauf `docs/ONBOARDING.md`,
   lesbarer Preflight `scripts/hermes_onboarding_check.py` (`--json`),
   `render_hermes.py --name` für benannte, nicht überschreibende Wrapper.

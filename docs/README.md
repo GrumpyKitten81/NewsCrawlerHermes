@@ -6,6 +6,7 @@
 | [Architektur](ARCHITECTURE.md) | Implementierung, Modulgrenzen und Fehlerverträge |
 | [Runbook](RUNBOOK.md) | Einrichtung, Betrieb, Störungen, Backup/Restore und Upgrade |
 | [Teststrategie](TESTING.md) | Offline-Checks, Live-Tests und Plattformmatrix |
+| [Quickstart (EN)](QUICKSTART.md) | Agent-Einstieg mit Hermes, Beispielbericht, manueller Fallback |
 | [Onboarding über Hermes](ONBOARDING.md) | Zero-Manual-Einrichtung aus dem Checkout durch den Agenten |
 | [Beispiele](SAMPLE.md) | Beispiel-Newsletter (synthetisch) und opt-in-Quellen |
 | [Validierung](VALIDATION.md) | Tatsächlich ausgeführte Nachweise und Grenzen |
