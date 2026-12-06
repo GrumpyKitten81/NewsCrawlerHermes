@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import socket
+import sys
 import tomllib
 import urllib.parse
 from pathlib import Path
@@ -65,6 +67,7 @@ def _cron_matches(hermes_home: Path, script_name: str, name_pattern: str) -> lis
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkout", type=Path, required=True)
     parser.add_argument("--hermes-home", type=Path, default=Path.home() / ".hermes")
@@ -76,6 +79,12 @@ def main() -> None:
     args = parser.parse_args()
 
     checkout = args.checkout.resolve()
+    app_binary = (
+        checkout
+        / ".venv"
+        / ("Scripts" if os.name == "nt" else "bin")
+        / ("newscrawler-local.exe" if os.name == "nt" else "newscrawler-local")
+    )
     hermes_home = args.hermes_home.expanduser().resolve()
     config = _read_config(checkout)
     config_present = bool(config)
@@ -92,7 +101,7 @@ def main() -> None:
     state = {
         "checkout_is_repo": (checkout / "pyproject.toml").is_file(),
         "uv_available": _which("uv"),
-        "app_installed": (checkout / ".venv" / "bin" / "newscrawler-local").is_file(),
+        "app_installed": app_binary.is_file(),
         "config_present": config_present,
         "sources_enabled": len(enabled_sources),
         "profile_present": profile_path.is_file(),
@@ -139,7 +148,7 @@ def main() -> None:
     if not state["wrapper_script_present"]:
         steps.append(
             f"wrapper: uv run --locked python scripts/render_hermes.py --app"
-            f" {checkout / '.venv' / 'bin' / 'newscrawler-local'}"
+            f" {app_binary}"
             f" --config {checkout / 'config.toml'} --output {hermes_home / 'scripts'}"
             f" --name {args.script_name}"
         )

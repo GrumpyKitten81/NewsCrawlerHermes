@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -142,3 +143,37 @@ def test_render_hermes_named_wrapper_is_never_overwritten(tmp_path: Path) -> Non
         [*common, "--name", "sub/../evil.py"], capture_output=True, encoding="utf-8", timeout=60
     )
     assert reject.returncode != 0
+
+
+def test_preflight_json_is_utf8_with_legacy_pipe_encoding(tmp_path):
+    root = tmp_path / "für-漢"
+    root.mkdir()
+    checkout = _fake_checkout(root)
+    binary = (
+        checkout
+        / ".venv"
+        / ("Scripts" if os.name == "nt" else "bin")
+        / ("newscrawler-local.exe" if os.name == "nt" else "newscrawler-local")
+    )
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    home = _fake_hermes_home(root, with_job=True)
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "hermes_onboarding_check.py"),
+            "--checkout",
+            str(checkout),
+            "--hermes-home",
+            str(home),
+        ],
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    report = json.loads(result.stdout.decode("utf-8"))
+    assert report["checkout"] == str(checkout.resolve())
+    assert report["state"]["app_installed"] is True
+    assert not any(step.startswith("install:") for step in report["next_steps"])
+    assert any("bereits vorhanden —" in step for step in report["next_steps"])

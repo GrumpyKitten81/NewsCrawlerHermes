@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Hermes-Preflight schreibt JSON unabhängig von der Windows-Codepage in UTF-8
+  und erkennt den nativen CLI-Pfad unter Windows (`Scripts/*.exe`).
+
 - Windows-Exporte verwenden LF-Zeilenenden wie auf Linux/macOS; der synthetische
   Beispiel-Newsletter ist damit plattformübergreifend bytegenau reproduzierbar.
 - Backend-Fehler bei HTTP 400/422 geben keine rohen Antworttexte mehr aus;

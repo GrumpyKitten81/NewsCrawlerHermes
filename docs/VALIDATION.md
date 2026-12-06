@@ -193,3 +193,9 @@ Dateistände samt Vergleich mit fünf lokalen Geheimniswerten ergab keine Treffe
 Die bereits dokumentierten Veröffentlichungspunkte aus Issue #1, insbesondere
 die echten Feed-Dateien in älteren Commits, bleiben davon unberührt. Historie,
 Sichtbarkeit, persönliche Konfiguration und Laufzeitdaten wurden nicht geändert.
+
+Der folgende CI-Lauf für `d7e0d5f` bestätigte den reparierten Windows-Beispielvergleich,
+zeigte jedoch zusätzlich Codepage-Fehler im neuen Hermes-Preflight. Dieser schreibt
+JSON nun explizit in UTF-8 und verwendet unter Windows `Scripts/newscrawler-local.exe`
+für Erkennung und Wrapperhinweise. Ein Regressionstest erzwingt `cp1252`, nutzt
+einen Unicode-Pfad und prüft die App-Erkennung. Lokal bestehen damit 145 Offline-Tests.
