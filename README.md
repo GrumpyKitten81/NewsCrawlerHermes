@@ -27,7 +27,8 @@ optional per E-Mail. Die Verarbeitung läuft manuell, als Dienst oder über Herm
 
 Installation, Konfiguration und Betrieb stehen im [Runbook](docs/RUNBOOK.md).
 Die Anleitung [Quellen und Plugins](docs/SOURCES.md) zeigt, wie du eigene Quellen
-hinzufügst und Parser erweiterst.
+hinzufügst und Parser erweiterst. Einen Beispiel-Newsletter aus synthetischen
+Artikeln und drei opt-in-Beispielfeeds zeigt [Beispiele und Beispiel-Newsletter](docs/SAMPLE.md).
 
 - [Architektur](docs/ARCHITECTURE.md) und [ursprüngliches Konzept](docs/concept/UMSETZUNGSPLAN_LOKALE_APP.md)
 - [Hermes-Integration](integrations/hermes/README.md) und [Auslieferung](packaging/README.md)

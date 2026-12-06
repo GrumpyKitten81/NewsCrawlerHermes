@@ -6,6 +6,7 @@
 | [Architektur](ARCHITECTURE.md) | Implementierung, Modulgrenzen und Fehlerverträge |
 | [Runbook](RUNBOOK.md) | Einrichtung, Betrieb, Störungen, Backup/Restore und Upgrade |
 | [Teststrategie](TESTING.md) | Offline-Checks, Live-Tests und Plattformmatrix |
+| [Beispiele](SAMPLE.md) | Beispiel-Newsletter (synthetisch) und opt-in-Quellen |
 | [Validierung](VALIDATION.md) | Tatsächlich ausgeführte Nachweise und Grenzen |
 | [Roadmap](ROADMAP.md) | Implementierungsumfang und getrennte Abnahmen |
 | [ADR 0001](adr/0001-python-package-at-repository-root.md) | Paket im Repository-Root |

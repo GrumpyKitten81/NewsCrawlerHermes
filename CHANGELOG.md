@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Beispiel-Newsletter aus synthetischen Artikeln (`examples/sample_digest/`,
+  reproduzierbar über `scripts/generate_sample_digest.py`) und opt-in-Beispielfeeds
+  (`examples/sources.optin.toml`); Standardkonfiguration bleibt quellenleer.
+
 - README auf Motivation, Newsletter und erweiterbare Quellen ausgerichtet; technische Anleitungen im Runbook gebündelt.
 - Anbieter-Defaults und anbieterspezifische Regeln entfernt; Quellen sind standardmäßig leer.
 - Generische HTML-Extraktion per CSS und ausdrücklich konfigurierte private Python-Parser.

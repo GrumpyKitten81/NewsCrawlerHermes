@@ -49,3 +49,9 @@ Die Konfiguration kann ausdrücklich `~/.hermes/.env` mit dem Variablennamen
 `STRATA_API_KEY` referenzieren. Andere Hermes-/Cloudschlüssel werden nicht geladen.
 Messenger-Zustellung ist eine separate Betreiberentscheidung; `--deliver local`
 vermeidet externen Versand. Nach Moduswechsel genau einen Scheduler aktiv lassen.
+
+Für eine first-run-Validierung ohne eigene Quellen eignet der synthetische
+Beispiel-Newsletter (`examples/sample_digest/`, Anleitung in
+[docs/SAMPLE.md](../../docs/SAMPLE.md)): Renderer und Formate sind identisch zur
+Produktion. Opt-in-Beispielfeeds fremder Anbieter liegen in
+`examples/sources.optin.toml` und werden nie automatisch scharfgeschaltet.
