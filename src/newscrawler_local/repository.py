@@ -29,9 +29,7 @@ def migration_sql() -> str:
 class Repository:
     def __init__(self, path: Path, *, readonly: bool = False):
         if not path.is_file():
-            raise AppError(
-                "Datenbank fehlt. Zuerst init ausführen.", category="configuration", code=2
-            )
+            raise AppError("Database missing. Run init first.", category="configuration", code=2)
         self.path = path
         self.db = sqlite3.connect(
             path.resolve().as_uri() + ("?mode=ro" if readonly else "?mode=rw"), uri=True, timeout=5
@@ -40,11 +38,11 @@ class Repository:
         try:
             if self.db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
                 raise AppError(
-                    "Unbekannte Datenbank; kein NewsCrawler-Schema.", category="database", code=2
+                    "Unknown database; no NewsCrawler schema.", category="database", code=2
                 )
             if self.db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
                 raise AppError(
-                    "Nicht unterstützte Schema-Version; Upgrade/Restore prüfen.",
+                    "Unsupported schema version; check upgrade/restore.",
                     category="database",
                     code=2,
                 )
@@ -53,9 +51,7 @@ class Repository:
                 "SELECT checksum FROM schema_migrations WHERE version=1"
             ).fetchone()
             if row is None or row[0] != expected:
-                raise AppError(
-                    "Schema-Prüfsumme stimmt nicht überein.", category="database", code=2
-                )
+                raise AppError("Schema checksum does not match.", category="database", code=2)
             self.db.execute("PRAGMA foreign_keys=ON")
             self.db.execute("PRAGMA busy_timeout=5000")
             if not readonly:

@@ -1,18 +1,18 @@
-# Projektdokumentation
+# Project documentation
 
-| Dokument | Zweck |
+| Document | Purpose |
 | --- | --- |
-| [Konzept](concept/UMSETZUNGSPLAN_LOKALE_APP.md) | Unveränderte ursprüngliche Planungsgrundlage |
-| [Architektur](ARCHITECTURE.md) | Implementierung, Modulgrenzen und Fehlerverträge |
-| [Runbook](RUNBOOK.md) | Einrichtung, Betrieb, Störungen, Backup/Restore und Upgrade |
-| [Teststrategie](TESTING.md) | Offline-Checks, Live-Tests und Plattformmatrix |
-| [Quickstart (EN)](QUICKSTART.md) | Agent-Einstieg mit Hermes, Beispielbericht, manueller Fallback |
-| [Onboarding über Hermes](ONBOARDING.md) | Zero-Manual-Einrichtung aus dem Checkout durch den Agenten |
-| [Beispiele](SAMPLE.md) | Beispiel-Newsletter (synthetisch) und opt-in-Quellen |
-| [Validierung](VALIDATION.md) | Tatsächlich ausgeführte Nachweise und Grenzen |
-| [Roadmap](ROADMAP.md) | Implementierungsumfang und getrennte Abnahmen |
-| [ADR 0001](adr/0001-python-package-at-repository-root.md) | Paket im Repository-Root |
+| [Concept](concept/IMPLEMENTATION_PLAN_LOCAL_APP.md) | English translation of the historical planning basis |
+| [Architecture](ARCHITECTURE.md) | Implementation, module boundaries and error contracts |
+| [Runbook](RUNBOOK.md) | Setup, operation, incidents, backup/restore and upgrade |
+| [Test Strategy](TESTING.md) | Offline checks, live tests and platform matrix |
+| [Quickstart (EN)](QUICKSTART.md) | Agent entry point with Hermes, example report, manual fallback |
+| [Onboarding via Hermes](ONBOARDING.md) | Zero-manual setup from the checkout by the agent |
+| [Examples](SAMPLE.md) | Example newsletter (synthetic) and opt-in sources |
+| [Validation](VALIDATION.md) | Actually executed proofs and limitations |
+| [Roadmap](ROADMAP.md) | Implementation scope and separate acceptances |
+| [ADR 0001](adr/0001-python-package-at-repository-root.md) | Package in the repository root |
 
-Öffentliche CLI-Verträge stehen auch in der [README](../README.md).
-Das historische Konzept beschreibt Beobachtungen des früheren Projekts; aktuelle
-Messungen und Freigaben gehören in den Validierungsbericht.
+Public CLI contracts are documented in the [Runbook](RUNBOOK.md).
+The historical concept describes observations from the previous project; current
+measurements and approvals belong in the validation report.

@@ -1,14 +1,14 @@
 {
   "created_at": "2026-12-01T08:00:00+00:00",
-  "profile_hash": "beispiel00000000000000000000synthetisch",
+  "profile_hash": "synthetic-example-profile-not-a-real-reader",
   "items": [
     {
-      "source_id": "beispiel_regional",
-      "title": "Stadtwerke Weiherburg erproben E-Bus-Korridor mit Batterietausch",
-      "content": "<p>Zwischen Hauptbahnhof und Gewerbegebiet Nord testet der fiktive Betrieb Weiherburg Mobil sechs Elektrobusse mit Wechselakkus. Ein Tausch dauert Angaben des Beispielbetriebs zufolge unter fünf Minuten.</p><p>Der Korridor dient als Teststrecke: Nach sechs Monaten soll entschieden werden, ob die Linie dauerhaft umgestellt wird.</p>",
-      "url": "https://beispiel.example.org/verkehr/e-bus-korridor-weiherburg",
-      "lang": "de",
-      "guid": "https://beispiel.example.org/verkehr/e-bus-korridor-weiherburg",
+      "source_id": "sample_regional",
+      "title": "Willow Bay utility tests electric bus route with battery swaps",
+      "content": "<p>The fictional Willow Bay Transit utility is testing six electric buses with swappable batteries between Central Station and North Business Park. Each swap takes less than five minutes, according to the fictional operator.</p><p>The route is a pilot: after six months the operator will decide whether to make the change permanent.</p>",
+      "url": "https://sample.example.org/transport/electric-bus-battery-swaps",
+      "lang": "en",
+      "guid": "https://sample.example.org/transport/electric-bus-battery-swaps",
       "identity_kind": "url",
       "published_at": "2026-11-30T17:40:00+01:00",
       "fetched_at": "2026-12-01T07:55:12+00:00",
@@ -17,17 +17,17 @@
       "legacy_published_raw": null,
       "legacy_extracted_raw": null,
       "title_en": null,
-      "article_id": "beispiel-artikel-0001",
-      "version_id": "beispiel-version-0001",
-      "source_name": "Synthetische Beispielquelle Regional"
+      "article_id": "sample-article-0001",
+      "version_id": "sample-version-0001",
+      "source_name": "Synthetic example source: Regional"
     },
     {
-      "source_id": "beispiel_regional",
-      "title": "Stadtbibliothek Seeheim verleiht künftig Ladesäulen für Fahrräder",
-      "content": "<p>Die eingebildete Stadtbibliothek Seeheim stellt ab Januar vier abschließbare Ladepunkte für Pedelecs am Haupteingang bereit. Die Nutzung ist als kostenloses Pilotprojekt geplant.</p>",
-      "url": "https://beispiel.example.org/lokal/bibliothek-ladesaeulen",
-      "lang": "de",
-      "guid": "https://beispiel.example.org/lokal/bibliothek-ladesaeulen",
+      "source_id": "sample_regional",
+      "title": "Lakeside library pilots charging stations for electric bicycles",
+      "content": "<p>The fictional Lakeside public library will provide four lockable electric bicycle charging points at its main entrance from January. The pilot is planned as a free service.</p>",
+      "url": "https://sample.example.org/local/library-bicycle-charging",
+      "lang": "en",
+      "guid": "https://sample.example.org/local/library-bicycle-charging",
       "identity_kind": "url",
       "published_at": "2026-11-29T09:15:00+01:00",
       "fetched_at": "2026-12-01T07:55:12+00:00",
@@ -36,17 +36,17 @@
       "legacy_published_raw": null,
       "legacy_extracted_raw": null,
       "title_en": null,
-      "article_id": "beispiel-artikel-0002",
-      "version_id": "beispiel-version-0002",
-      "source_name": "Synthetische Beispielquelle Regional"
+      "article_id": "sample-article-0002",
+      "version_id": "sample-version-0002",
+      "source_name": "Synthetic example source: Regional"
     },
     {
-      "source_id": "beispiel_tech",
-      "title": "Forschungsverbund Nordlicht startet Offene-Daten-Plattform für Kommunen",
-      "content": "<p>Der frei erfundene Forschungsverbund Nordlicht hat eine Plattform veröffentlicht, über die Kommunen Maschinendaten zu Haushalt, Mobilität und Bauleitplanung einheitlich anbieten können. Erste Pilotstädte spielen Bestandsdaten ein.</p><p>Kritisiert wird in Beispielkommentaren der hohe Pflegeaufwand für kleine Verwaltungen.</p>",
-      "url": "https://beispiel.example.org/tech/offene-daten-plattform-nordlicht",
-      "lang": "de",
-      "guid": "https://beispiel.example.org/tech/offene-daten-plattform-nordlicht",
+      "source_id": "sample_tech",
+      "title": "Northlight research group launches municipal open data platform",
+      "content": "<p>The fictional Northlight research group has released a platform that lets municipalities publish machine-readable budget, mobility and planning data in a consistent format. Pilot towns are uploading existing datasets.</p><p>Fictional reviewers question the maintenance burden for small local authorities.</p>",
+      "url": "https://sample.example.org/technology/northlight-open-data",
+      "lang": "en",
+      "guid": "https://sample.example.org/technology/northlight-open-data",
       "identity_kind": "url",
       "published_at": "2026-11-28T14:05:00+01:00",
       "fetched_at": "2026-12-01T07:55:12+00:00",
@@ -55,17 +55,17 @@
       "legacy_published_raw": null,
       "legacy_extracted_raw": null,
       "title_en": null,
-      "article_id": "beispiel-artikel-0003",
-      "version_id": "beispiel-version-0003",
-      "source_name": "Synthetische Beispielquelle Tech"
+      "article_id": "sample-article-0003",
+      "version_id": "sample-version-0003",
+      "source_name": "Synthetic example source: Technology"
     },
     {
-      "source_id": "beispiel_wire",
+      "source_id": "sample_wire",
       "title": "Open-source mapping project publishes regional transit dataset",
       "content": "<p>A fictional volunteer project called MapWeave released a harmonised dataset of bus and tram networks for three example regions. The data is offered under an example open licence.</p><p>Maintainers say the next release will add timetables for the two smallest networks.</p>",
-      "url": "https://beispiel.example.org/en/mapweave-transit-dataset",
+      "url": "https://sample.example.org/world/mapweave-transit-dataset",
       "lang": "en",
-      "guid": "https://beispiel.example.org/en/mapweave-transit-dataset",
+      "guid": "https://sample.example.org/world/mapweave-transit-dataset",
       "identity_kind": "url",
       "published_at": "2026-11-27T21:30:00+00:00",
       "fetched_at": "2026-12-01T07:55:12+00:00",
@@ -74,16 +74,16 @@
       "legacy_published_raw": null,
       "legacy_extracted_raw": null,
       "title_en": null,
-      "article_id": "beispiel-artikel-0004",
-      "version_id": "beispiel-version-0004",
-      "source_name": "Synthetische Beispielquelle Wire"
+      "article_id": "sample-article-0004",
+      "version_id": "sample-version-0004",
+      "source_name": "Synthetic example source: World"
     },
     {
-      "source_id": "beispiel_lokal",
-      "title": "Verein DemoKlang richtet Probebühnen in leerstehenden Ladenlokalen ein",
-      "content": "<p>Der fiktive Verein DemoKlang hat in drei Leerständen einfache Probebühnen eröffnet. Vormittags proben Chöre, abends kleine Bands; die Miete übernimmt beispielhaft die Stadt.</p>",
-      "url": "https://beispiel.example.org/kultur/demoklang-probebuehnen",
-      "lang": "de",
+      "source_id": "sample_culture",
+      "title": "DemoSound opens rehearsal spaces in vacant shops",
+      "content": "<p>The fictional DemoSound association has opened rehearsal spaces in three vacant shops. Choirs rehearse in the mornings and small bands in the evenings; the fictional town covers the rent.</p>",
+      "url": "https://sample.example.org/culture/demosound-rehearsal-spaces",
+      "lang": "en",
       "guid": "",
       "identity_kind": "fallback",
       "published_at": null,
@@ -93,14 +93,14 @@
       "legacy_published_raw": null,
       "legacy_extracted_raw": null,
       "title_en": null,
-      "article_id": "beispiel-artikel-0005",
-      "version_id": "beispiel-version-0005",
-      "source_name": "Synthetische Beispielquelle Kultur"
+      "article_id": "sample-article-0005",
+      "version_id": "sample-version-0005",
+      "source_name": "Synthetic example source: Culture"
     }
   ],
   "diagnostics": [
     {
-      "title": "Bauamt prüft Statik der Parkpalette am Marktplatz",
+      "title": "Planning office reviews the structure of the market square car park",
       "status": "irrelevant"
     }
   ]

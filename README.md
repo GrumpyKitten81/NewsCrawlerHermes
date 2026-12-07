@@ -1,8 +1,16 @@
 # NewsCrawlerHermes
 
-*Deutsch: [README.de.md](README.de.md)*
+**An agent-first application for building personal news digests.**
 
-A personal newsletter built from the news sources you care about.
+This repository is an entry point and working codebase for AI agents, rather than
+a tool people are expected to operate or extend by hand. An agent reads the
+repository instructions, configures sources, runs the application and implements
+new source plugins. People provide goals, reading preferences and explicit
+approvals for cloud use, scheduling and delivery.
+
+Start with [AGENTS.md](AGENTS.md), then follow the
+[agent onboarding workflow](docs/ONBOARDING.md).
+
 NewsCrawlerHermes grew out of an earlier Azure-based NewsCrawler project and
 continues its idea as a local application: collect news, select it against your
 interest profile, and assemble a newsletter.
@@ -56,14 +64,11 @@ Want to see output before configuring anything? A synthetic sample newsletter
 
 ## Documentation
 
-Developer and operator documentation is currently German; the quickstart is
-English.
-
-- [Quickstart (English)](docs/QUICKSTART.md) — agent-first start and manual fallback
+- [Quickstart](docs/QUICKSTART.md) — agent-first start and manual fallback
 - [Runbook](docs/RUNBOOK.md) — installation, configuration, operations
 - [Sources and plugins](docs/SOURCES.md) — add feeds, pages and parsers
 - [Examples and sample newsletter](docs/SAMPLE.md) · [Onboarding workflow](docs/ONBOARDING.md)
-- [Architecture](docs/ARCHITECTURE.md) and the [original concept](docs/concept/UMSETZUNGSPLAN_LOKALE_APP.md)
+- [Architecture](docs/ARCHITECTURE.md) and the [original concept](docs/concept/IMPLEMENTATION_PLAN_LOCAL_APP.md)
 - [Hermes integration](integrations/hermes/README.md) and [delivery packaging](packaging/README.md)
 - [Tests](docs/TESTING.md), [validation](docs/VALIDATION.md) and [roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)

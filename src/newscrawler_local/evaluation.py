@@ -41,7 +41,7 @@ def batches(
             batch, size = [], overhead
         if size + cost > max_chars:
             raise AppError(
-                "Profil und einzelner Artikel überschreiten das Inferenzbudget.",
+                "Profile and single article exceed the inference budget.",
                 category="inference_budget",
                 code=30,
             )
@@ -71,7 +71,7 @@ def evaluate(client: StrataClient, rows: list[Record], profile: str, rules: str)
         if len(ids) == len(set(ids)) and set(ids) == expected:
             return {aliases[e.article_id]: e.relevant for e in response.evaluations}
     raise AppError(
-        "Modellantwort enthält fehlende, doppelte oder fremde Artikel-IDs.",
+        "Model response contains missing, duplicate, or foreign article IDs.",
         category="inference_ids",
         code=30,
     )

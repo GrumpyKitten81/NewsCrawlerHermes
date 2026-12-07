@@ -1,23 +1,23 @@
-# Umsetzung und verbleibende Abnahme
+# Implementation and Remaining Acceptance
 
-Der Anwendungscode für P0–P7 ist implementiert. Die Freigabe auf realen Zielsystemen
-ist von vorhandener Hardware, Diensten und einem manuell bewerteten Datensatz abhängig.
+The application code for P0–P7 is implemented. Approval on real target systems
+depends on available hardware, services and a manually evaluated dataset.
 
-| Phase | Implementiert | Noch separat abzunehmen |
+| Phase | Implemented | Still Requires Separate Acceptance |
 | --- | --- | --- |
-| P0 Inferenznachweis | Explizite Schlüsselquellen, doctor, Modelle und JSON-Completion | 100 reale manuell bewertete Artikel, Qualität und p95-Benchmark |
-| P1 Persistenz | Konfiguration, CLI, Artikelversionen, SQLite-Schema, OS-Locks, Status | Langzeitbetrieb auf jeder Zielplattform |
-| P2 Quellen | Generische RSS-/Atom-/HTML-Parser, private Plugins und neutrale Vorlagen | Individuelle Quellenkonfiguration und Strukturänderungen |
-| P3 Bewertung | Gemeinsamer Strata-Adapter, Batching, ID-/Typverträge, Wiederaufnahme | Fachliche Präzision/Recall gegen Referenzset |
-| P4 Ausgabe | Persistente Snapshots, HTML/Markdown/JSON, SMTP-Outbox und Retry | Echte SMTP-Zustellung mit freigegebenem Testempfänger |
-| P5 Service | Persistente Slots, DST, Catch-up, Stop/Timeout und Heartbeat | Reboot, Sleep/Wake und Strata-Verfügbarkeit vor Login pro OS |
-| P6 Hermes | Skill, eigenständiger Wrapper und Skriptgenerator | Realer Cronlauf in bewusst aktivierter Betreiberkonfiguration |
-| P7 Auslieferung | Wheel, Bundles, Servicegenerator, historische Importe, Backup/Restore | Windows/Linux-Bundle und Dienstinstallation, Signierung nach Bedarf |
+| P0 Inference Proof | Explicit key sources, doctor, models and JSON-Completion | 100 real manually evaluated articles, quality and p95 benchmark |
+| P1 Persistence | Configuration, CLI, article versions, SQLite schema, OS locks, status | Long-term operation on each target platform |
+| P2 Sources | Generic RSS/Atom/HTML parsers, private plugins and neutral templates | Individual source configuration and structural changes |
+| P3 Evaluation | Shared Strata adapter, batching, ID/type contracts, resumption | Domain precision/recall against reference set |
+| P4 Output | Persistent snapshots, HTML/Markdown/JSON, SMTP outbox and retry | Real SMTP delivery with approved test recipient |
+| P5 Service | Persistent slots, DST, catch-up, stop/timeout and heartbeat | Reboot, sleep/wake and Strata availability before login per OS |
+| P6 Hermes | Skill, standalone wrapper and script generator | Real cron run in deliberately activated operator configuration |
+| P7 Delivery | Wheel, bundles, service generator, historical imports, backup/restore | Windows/Linux bundle and service installation, signing as needed |
 
-Aktuelle Nachweise stehen in [VALIDATION.md](VALIDATION.md). Das ursprüngliche
-[Konzept](concept/UMSETZUNGSPLAN_LOKALE_APP.md) bleibt unverändert. Eine Weboberfläche,
-mehrere Nutzer und Volltext-Crawling gehören weiterhin zu optionalen Erweiterungen.
+Current proofs are available in [VALIDATION.md](VALIDATION.md). The original
+[concept](concept/IMPLEMENTATION_PLAN_LOCAL_APP.md) is preserved in English; its original is in Git history. A web interface,
+multi-user support and full-text crawling continue to belong to optional extensions.
 
-OpenRouter ist als explizites Cloud-Opt-in über denselben Kern implementiert (Issue #6).
-Ein synthetischer Live-Lauf ist im Validierungsbericht dokumentiert. Weitere
-Cloud-Anbieter sowie Claude-/Codex-CLI als Backend sind separate Erweiterungen.
+OpenRouter is implemented as an explicit cloud opt-in via the same core (Issue #6).
+A synthetic live run is documented in the validation report. Further
+cloud providers as well as Claude/Codex CLI as a backend are separate extensions.

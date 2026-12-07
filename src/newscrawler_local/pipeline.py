@@ -31,12 +31,12 @@ def load_profile(settings: Settings, config: Path) -> str:
         if path.stat().st_size > 32000:
             raise ValueError("Profile too large")
         profile = path.read_text(encoding="utf-8").strip()
-        if len(profile) < 20 or "PLATZHALTER" in profile:
+        if len(profile) < 20 or "PLACEHOLDER" in profile:
             raise ValueError("Incomplete profile")
         return profile
     except (OSError, ValueError, RuntimeError) as exc:
         raise AppError(
-            "Interessenprofil fehlt, ist zu groß oder unvollständig.",
+            "Interest profile is missing, too large, or incomplete.",
             category="configuration",
             code=2,
         ) from exc
@@ -112,11 +112,13 @@ def run_pipeline(
         if s.enabled and (source_ids is None or s.id in source_ids)
     }
     if source_ids and set(source_ids) - sources.keys():
-        raise AppError("Unbekannte oder deaktivierte Quelle.", category="configuration", code=2)
+        raise AppError("Unknown or disabled source.", category="configuration", code=2)
     if not sources:
         raise AppError(
-            "Keine Quellen aktiviert. Quellen in config.toml ergänzen; "
-            "Beispiele unter source_templates/.",
+            (
+                "No sources activated. Add sources in config.toml; "
+                "examples are available under source_templates/."
+            ),
             category="configuration",
             code=2,
         )
@@ -129,7 +131,7 @@ def run_pipeline(
             old = repo.one("SELECT * FROM runs WHERE id=?", (resume_id,))
             if not old or old["status"] not in {"failed", "partial", "interrupted"}:
                 raise AppError(
-                    "Nur fehlgeschlagene, teilweise oder unterbrochene Läufe sind fortsetzbar.",
+                    "Only failed, partial, or interrupted runs are resumable.",
                     category="configuration",
                     code=2,
                 )
@@ -335,7 +337,7 @@ def run_pipeline(
             result.errors.append(
                 {
                     "category": "interrupted",
-                    "message": "Verarbeitung unterbrochen; offene Arbeit bleibt erhalten.",
+                    "message": "Processing interrupted; open work is preserved.",
                 }
             )
         except Exception:
@@ -344,7 +346,7 @@ def run_pipeline(
             result.errors.append(
                 {
                     "category": "runtime",
-                    "message": "Unerwarteter Programmfehler; gespeicherten Laufzustand prüfen.",
+                    "message": "Unexpected program error; check the saved run state.",
                 }
             )
             if logging.getLogger().isEnabledFor(logging.DEBUG):
@@ -355,7 +357,7 @@ def run_pipeline(
             result.errors.append(
                 {
                     "category": "interrupted",
-                    "message": "Prozess unerwartet unterbrochen; offene Arbeit bleibt erhalten.",
+                    "message": "Process unexpectedly interrupted; pending work is retained.",
                 }
             )
             raise

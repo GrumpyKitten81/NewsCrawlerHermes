@@ -13,11 +13,11 @@ class Deadline:
 
     def remaining(self) -> float:
         if self.stop.is_set():
-            raise AppError("Verarbeitung kontrolliert unterbrochen.", category="interrupted")
+            raise AppError("Processing stopped on request.", category="interrupted")
         remaining = self.end - time.monotonic()
         if remaining <= 0:
             raise AppError(
-                "Gesamtzeitlimit erreicht; offene Arbeit bleibt erhalten.", category="deadline"
+                "Total time limit reached; pending work is retained.", category="deadline"
             )
         return remaining
 

@@ -22,12 +22,14 @@ from newscrawler_local.sources.registry import SourceConfig
 
 def backup(repo: Repository, settings: Settings, config: Path, destination: Path) -> Record:
     if destination.exists():
-        raise AppError("Backup-Ziel muss neu sein.", category="configuration", code=2)
+        raise AppError("Backup target must be new.", category="configuration", code=2)
     data = settings.data_path(config).resolve()
     output = settings.output_path(config).resolve()
     if destination.resolve().is_relative_to(output) or destination.resolve() == data:
         raise AppError(
-            "Backup-Ziel darf nicht im Exportverzeichnis liegen.", category="configuration", code=2
+            "Backup target must not lie within the export directory.",
+            category="configuration",
+            code=2,
         )
     temporary = destination.parent / ("." + destination.name + "-" + uuid.uuid4().hex)
     temporary.mkdir(parents=True, mode=0o700)
@@ -68,7 +70,7 @@ def backup(repo: Repository, settings: Settings, config: Path, destination: Path
 def restore(source: Path, destination: Path) -> Record:
     if destination.exists():
         raise AppError(
-            "Restore ausschließlich in ein neues Datenverzeichnis.",
+            "Restore only into a new data directory.",
             category="configuration",
             code=2,
         )
@@ -86,7 +88,7 @@ def restore(source: Path, destination: Path) -> Record:
                 raise ValueError("Invalid database integrity")
     except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
         raise AppError(
-            "Backup ungültig oder Prüfsummen fehlerhaft.", category="backup", code=2
+            "Backup is invalid or checksums are incorrect.", category="backup", code=2
         ) from exc
     temporary = destination.parent / ("." + destination.name + "-restore-" + uuid.uuid4().hex)
     try:
@@ -207,7 +209,7 @@ def import_legacy(repo: Repository, source: Path, *, dry_run: bool, jsonl: bool 
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     if source.resolve() == repo.path.resolve():
         raise AppError(
-            "Quelldatenbank und Ziel müssen verschieden sein.", category="configuration", code=2
+            "Source database and target must be different.", category="configuration", code=2
         )
     already = repo.one("SELECT * FROM imports WHERE fingerprint=?", (digest,))
     if already:
@@ -223,7 +225,7 @@ def import_legacy(repo: Repository, source: Path, *, dry_run: bool, jsonl: bool 
             legacy.row_factory = sqlite3.Row
             columns = {r[1] for r in legacy.execute("PRAGMA table_info(news_articles)")}
             if not {"source", "title", "content", "link", "hash"} <= columns:
-                raise AppError("Unbekanntes Legacy-Schema.", category="migration", code=2)
+                raise AppError("Unknown legacy schema.", category="migration", code=2)
             records = [dict(r) for r in legacy.execute("SELECT * FROM news_articles")]
     prepared: list[Article] = []
     problems: list[Record] = []

@@ -1,61 +1,60 @@
-# Beispiel-Newsletter und opt-in-Quellen
+# Example newsletter and opt-in sources
 
-Dieses Dokument trennt drei Dinge: den **Beispiel-Newsletter** (ohne Netz und
-Modell reproduzierbar), die **opt-in-Beispielquellen** (erst nach ausdrücklicher
-Übernahme aktiv) und die **Standardkonfiguration**, die immer quellenleer bleibt.
+This document separates three things: the **example newsletter** (reproducible without network and
+model), the **opt-in example sources** (active only after explicit
+adoption), and the **standard configuration**, which always remains source-empty.
 
-## Beispiel-Newsletter ansehen
+## View example newsletter
 
-Ohne Installation von Quellen oder Inferenz:
+Without installation of sources or inference:
 
-- Fertige Ausgabe im Checkout: `examples/sample_digest/newsletter-<id>/digest.html`,
-  `digest.md`, `digest.json`. Alle Artikel sind frei erfunden und verlinken auf
-  `example.org`; Quellenamen tragen ausdrücklich „Synthetische Beispielquelle“.
-- Nachbau, byte-genau reproduzierbar:
+- Finished output in the checkout: `examples/sample_digest/newsletter-<id>/digest.html`,
+  `digest.md`, `digest.json`. All articles are freely invented and link to
+  `example.org`; source names explicitly carry "Synthetic example source".
+- Reproduction, byte-exact reproducible:
 
   ```sh
   uv run --locked python scripts/generate_sample_digest.py
   ```
 
-  Der Newsletter besteht aus den synthetischen Fixtures
-  `examples/sample_digest/articles.sample.json` und demselben Renderer, der auch
-  echte Digests erzeugt (HTML/Markdown/JSON, Originaltitel und Quellenlinks
-  erhalten). Exporte verwenden auf allen Betriebssystemen UTF-8 und LF-Zeilenenden,
-  damit auch unter Windows dieselben Bytes entstehen. Das Format `json` zeigt
-  den vollständigen Snapshot-Vertrag.
-- `tests/unit/test_sample_digest.py` prüft, dass die kommitierten Dateien zum
-  Fixture passen und keine echten Anbieterinhalte enthalten sind. Nach jeder
-  Änderung an Fixture oder Renderer die Generierung erneut ausführen und das
-  Ergebnis mitcommiten.
+  The newsletter consists of the synthetic fixtures
+  `examples/sample_digest/articles.sample.json` and the same renderer that also
+  generates real digests (HTML/Markdown/JSON, original titles and source links
+  preserved). Exports use UTF-8 and LF line endings on all operating systems,
+  so that the same bytes are produced even under Windows. The format `json` shows
+  the complete snapshot contract.
+- `tests/unit/test_sample_digest.py` checks that the committed files match
+  the fixture and do not contain any real provider content. After every
+  change to the fixture or renderer, run the generation again and commit the
+  result.
 
-Der Beispiel-Demonstriert auch Sonderfälle des Formats: einen Artikel ohne
-Permalink (`identity_kind = "fallback"`, gekennzeichnet als Quellenlink) und eine
-Diagnose-Zeile für verworfene Artikel.
+The example also demonstrates special cases of the format: an article without
+permalink (`identity_kind = "fallback"`, marked as source link) and a
+diagnostic line for discarded articles.
 
-## Opt-in-Beispielquellen aktivieren
+## Enable opt-in example sources
 
-`examples/sources.optin.toml` ist eine vollständige Konfiguration mit drei
-bekannten öffentlichen Feeds (tagesschau.de, BBC Technology, Python Insider als
-Atom-Beispiel; Atom liest derselbe Parser, `kind = "rss"`). Sie wird **niemals
-automatisch** verwendet:
+`examples/sources.optin.toml` is a complete configuration with three
+known public feeds (BBC World, BBC Technology, Python Insider as
+Atom example; Atom reads the same parser, `kind = "rss"`). It is **never used automatically**:
 
-1. Als eigene lokale `config.toml` übernehmen (oder die `[[sources]]`-Blöcke in
-   die bestehende Konfiguration kopieren; dabei die Zeile `sources = []` löschen).
-2. Anbieterrechte prüfen: Die Datei verlinkt nur die Feeds; Abruf, Bewertung und
-   Speicherung der Artikeln fremder Anbieter geschehen in deiner lokalen
-   Instanz und unterliegen den Nutzungsbedingungen der Anbieter.
-3. `newscrawler-local doctor` und dann einen ersten `run` ausführen.
+1. Adopt as your own local `config.toml` (or copy the `[[sources]]` blocks into
+   the existing configuration; delete the line `sources = []` in the process).
+2. Check provider rights: The file only links to the feeds; retrieval, evaluation, and
+   storage of articles from foreign providers happen in your local
+   instance and are subject to the terms of use of the providers.
+3. Run `newscrawler-local doctor` and then a first `run`.
 
-Die Auslieferung eines Beispiel-Newsletters aus echten Feeds hängt an deiner
-lokalen Inferenz und wird bewusst nicht mitkommitiert: Nachrichtenartikel fremder
-Anbieter gehören nicht in das Repository. Für die Hermes-Onboarding-Validierung
-kann der synthetische Beispiel-Newsletter als Referenzausgabe dienen
-(siehe [Hermes-Integration](../integrations/hermes/README.md)).
+The delivery of an example newsletter from real feeds depends on your
+local inference and is deliberately not committed: news articles from foreign
+providers do not belong in the repository. For Hermes onboarding validation,
+the synthetic example newsletter can serve as reference output
+(see [Hermes integration](../integrations/hermes/README.md)).
 
-## Reichweite und Grenzen
+## Scope and limitations
 
-- Der Beispiel-Newsletter läuft offline; SMTP bleibt in allen Beispielkonfigurationen
-  deaktiviert, es erfolgt keine externe Zustellung.
-- Kein Anspruch auf Aktualität der drei Beispiel-Feeds: Umbenennung oder
-  Abschaltung einzelner Anbieter ist möglich; `doctor` meldet dann einen
-  Quellenfehler, die anderen Quellen laufen weiter.
+- The example newsletter runs offline; SMTP remains disabled in all example configurations,
+  no external delivery takes place.
+- No claim to timeliness of the three example feeds: renaming or
+  shutdown of individual providers is possible; `doctor` then reports a
+  source error, the other sources continue running.

@@ -1,16 +1,16 @@
 # macOS
 
-Mit `scripts/render_service.py --platform macos ...` eine LaunchAgent-plist erzeugen.
-Absolute App-, Konfigurations- und Logpfade verwenden. Das Logverzeichnis vorab anlegen.
-Datei nach `~/Library/LaunchAgents/com.local.newscrawler.plist` kopieren.
+Use `scripts/render_service.py --platform macos ...` to generate a LaunchAgent plist.
+Use absolute app, configuration, and log paths. Create the log directory in advance.
+Copy the file to `~/Library/LaunchAgents/com.local.newscrawler.plist`.
 
 ```sh
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.local.newscrawler.plist
 launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.local.newscrawler.plist
 ```
 
-Ein LaunchAgent läuft im Benutzerkontext. Login-unabhängiger Betrieb benötigt einen
-separat eingerichteten LaunchDaemon und eine passende Strata-Laufzeit. Sleep/Wake
-und Neustart müssen mit dem Modellserver gemeinsam geprüft werden. Das lokale
-Bundle ist nicht signiert/notarisiert; reguläre Verteilung erfordert eine eigene
-Signierungsentscheidung. Nutzdaten bei Entfernung der plist erhalten.
+A LaunchAgent runs in the user context. Login-independent operation requires a
+separately configured LaunchDaemon and a suitable Strata runtime. Sleep/Wake
+and restart must be tested together with the model server. The local
+bundle is not signed/notarized; regular distribution requires its own
+signing decision. Preserve user data when removing the plist.

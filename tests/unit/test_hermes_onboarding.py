@@ -17,22 +17,13 @@ def _fake_checkout(tmp_path: Path) -> Path:
     (checkout / "pyproject.toml").write_text("[project]\nname = 'x'\n", encoding="utf-8")
     (checkout / "profile.txt").write_text("Interessen: Technik\n", encoding="utf-8")
     (checkout / "config.toml").write_text(
-        """config_version = 1
-mode = "external"
-
-[[sources]]
-id = "beispiel"
-name = "Beispiel"
-url = "https://example.org/feed.xml"
-kind = "rss"
-enabled = true
-
-[inference]
-base_url = "http://127.0.0.1:9/v1"
-
-[smtp]
-enabled = false
-""",
+        (
+            'config_version = 1\nmode = "external"\n\n[[sources]]\nid = '
+            '"example"\nname = "Example"\nurl = '
+            '"https://example.org/feed.xml"\nkind = "rss"\nenabled = '
+            "true\n\n[inference]\nbase_url = "
+            '"http://127.0.0.1:9/v1"\n\n[smtp]\nenabled = false\n'
+        ),
         encoding="utf-8",
     )
     return checkout
@@ -45,7 +36,7 @@ def _fake_hermes_home(tmp_path: Path, with_job: bool) -> Path:
         [
             {
                 "id": "abc123",
-                "name": "Lokaler NewsCrawler",
+                "name": "Local NewsCrawler",
                 "script": "newscrawler_job.py",
                 "schedule": {"kind": "cron", "expr": "0 9,12,18 * * *"},
                 "enabled": True,
@@ -88,7 +79,7 @@ def test_onboarding_check_reports_state_and_next_steps(tmp_path: Path) -> None:
     assert state["inference_reachable"] is False
     assert state["skill_installed"] is False
     assert state["cron_jobs_matching"] == []
-    assert any(step.startswith("cron (nur nach") for step in report["next_steps"])
+    assert any(step.startswith("cron (only upon") for step in report["next_steps"])
     assert "secret" not in out.stdout.lower()
 
 
@@ -115,7 +106,7 @@ def test_onboarding_check_detects_existing_cron_job(tmp_path: Path) -> None:
     )
     report = json.loads(out.stdout)
     assert [job["id"] for job in report["state"]["cron_jobs_matching"]] == ["abc123"]
-    assert any(step.startswith("cron: bereits vorhanden") for step in report["next_steps"])
+    assert any(step.startswith("cron: already configured") for step in report["next_steps"])
 
 
 def test_render_hermes_named_wrapper_is_never_overwritten(tmp_path: Path) -> None:
@@ -146,7 +137,7 @@ def test_render_hermes_named_wrapper_is_never_overwritten(tmp_path: Path) -> Non
 
 
 def test_preflight_json_is_utf8_with_legacy_pipe_encoding(tmp_path):
-    root = tmp_path / "für-漢"
+    root = tmp_path / "reader-漢"
     root.mkdir()
     checkout = _fake_checkout(root)
     binary = (
@@ -176,4 +167,4 @@ def test_preflight_json_is_utf8_with_legacy_pipe_encoding(tmp_path):
     assert report["checkout"] == str(checkout.resolve())
     assert report["state"]["app_installed"] is True
     assert not any(step.startswith("install:") for step in report["next_steps"])
-    assert any("bereits vorhanden —" in step for step in report["next_steps"])
+    assert any("already configured —" in step for step in report["next_steps"])

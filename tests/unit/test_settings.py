@@ -43,7 +43,7 @@ def test_example_and_relative_profile_are_valid(monkeypatch: pytest.MonkeyPatch,
 def test_invalid_config_is_rejected(tmp_path: Path, content: str):
     config = tmp_path / "config.toml"
     config.write_text(content, encoding="utf-8")
-    with pytest.raises(ConfigurationError, match="Ungültige Konfigurationsfelder"):
+    with pytest.raises(ConfigurationError, match="Invalid configuration fields"):
         load_settings(config)
 
 
@@ -58,7 +58,7 @@ def test_errors_do_not_echo_raw_values(tmp_path: Path, content: str):
 
 
 def test_missing_config_has_safe_error(tmp_path: Path):
-    with pytest.raises(ConfigurationError, match="nicht lesbar"):
+    with pytest.raises(ConfigurationError, match="not readable"):
         load_settings(tmp_path / "missing.toml")
 
 

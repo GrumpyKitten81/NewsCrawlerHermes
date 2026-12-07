@@ -1,13 +1,13 @@
 # Windows
 
-Mit `scripts/render_service.py --platform windows ...` eine WinSW-Konfiguration
-`newscrawler-local.xml` erzeugen. Einen bewusst gewählten, geprüften
-[WinSW-Release](https://github.com/winsw/winsw/releases) als `newscrawler-local.exe`
-(neben dieser XML, getrennt vom gleichnamigen App-Bundle) bereitstellen.
-Die XML verweist auf den absoluten Programmpfad im App-Bundle. Dienstkonto,
-Secret-Dateirechte und Strata-Erreichbarkeit vor Installation prüfen.
+Create a WinSW configuration with `scripts/render_service.py --platform windows ...`
+`newscrawler-local.xml`. Provide a deliberately chosen, verified
+[WinSW release](https://github.com/winsw/winsw/releases) as `newscrawler-local.exe`
+(next to this XML, separated from the app bundle of the same name).
+The XML refers to the absolute program path in the app bundle. Check the service account,
+secret file permissions and Strata reachability before installation.
 
-In einer administrativen Konsole im WinSW-Verzeichnis:
+In an administrative console in the WinSW directory:
 
 ```powershell
 .
@@ -20,8 +20,8 @@ ewscrawler-local.exe stop
 ewscrawler-local.exe uninstall
 ```
 
-Ein WinSW-Dienst ist ein echter Windows-Dienst; eine beliebige CLI nicht direkt
-per `sc create` registrieren. Native App und Hermes sollten dasselbe Benutzer-/
-Datenkonzept verwenden. WSL ist ein eigener Netzwerk-/Pfadkontext und darf nicht
-parallel dieselbe SQLite-Datei verwenden. Restart/Recovery und Pfade mit Leerzeichen
-auf dem Zielsystem abnehmen; Deinstallation erhält Nutzdaten.
+A WinSW service is a real Windows service; do not register any CLI directly
+via `sc create`. The native app and Hermes should use the same user/
+data concept. WSL has its own network/path context and must not
+use the same SQLite file in parallel. Verify restart/recovery and paths with spaces
+on the target system; uninstallation preserves user data.

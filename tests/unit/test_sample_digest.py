@@ -42,8 +42,9 @@ def test_regenerated_sample_matches_committed_digest(tmp_path: Path) -> None:
 def test_sample_fixture_is_synthetic_only() -> None:
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
     for item in fixture["items"]:
-        assert item["url"].startswith("https://beispiel.example.org/")
-        assert "synthetisch" in item["source_name"].lower()
+        assert item["url"].startswith("https://sample.example.org/")
+        assert "synthetic" in item["source_name"].lower()
+        assert item["lang"] == "en"
 
 
 def test_default_example_config_keeps_sources_empty() -> None:
@@ -61,4 +62,4 @@ def test_optin_config_uses_public_https_feeds() -> None:
         assert source["kind"] == "rss"
         assert source["enabled"] is True
     assert config["smtp"]["enabled"] is False
-    assert all(source["id"].startswith("beispiel_") for source in sources)
+    assert all(source["id"].startswith("example_") for source in sources)

@@ -30,7 +30,7 @@ def doctor(
             {
                 "check": "sources",
                 "status": "warning",
-                "message": "Keine Quellen aktiviert; Vorlagen stehen unter source_templates/.",
+                "message": "No sources activated; templates are available under source_templates/.",
             }
         )
     else:
@@ -51,7 +51,7 @@ def doctor(
     try:
         with Repository(data / "newscrawler.sqlite3", readonly=True) as repo:
             if not repo.integrity():
-                raise AppError("SQLite-Integrität fehlerhaft.", category="database", code=2)
+                raise AppError("SQLite integrity is faulty.", category="database", code=2)
             checks.append({"check": "database", "status": "ok"})
             service_state = repo.state("service", {})
             if settings.mode == "external" and service_state.get("state") == "running":
@@ -59,8 +59,10 @@ def doctor(
                     {
                         "check": "scheduler",
                         "status": "warning",
-                        "message": "Service-Zustand vorhanden; "
-                        "aktiven Scheduler vor externem Cron prüfen.",
+                        "message": (
+                            "Service state exists; check the active scheduler "
+                            "before using external Cron."
+                        ),
                     }
                 )
     except AppError as exc:
@@ -107,7 +109,7 @@ def doctor(
             {
                 "check": "inference_health",
                 "status": "error",
-                "message": "Konfigurierter Inferenz-Endpunkt nicht erreichbar.",
+                "message": "Configured inference endpoint is unreachable.",
             }
         )
         code = code or 30
@@ -123,7 +125,7 @@ def doctor(
             models = client_strata.models()
             if settings.inference.model not in models:
                 raise AppError(
-                    "Konfiguriertes Modell fehlt in authentifizierter Modellliste.",
+                    "Configured model is missing from the authenticated model list.",
                     category="configuration",
                     code=2,
                 )
@@ -132,7 +134,7 @@ def doctor(
             )
             if not probe.ok:
                 raise AppError(
-                    "Inferenzprobe nicht bestätigt.", category="inference_response", code=30
+                    "Inference test not confirmed.", category="inference_response", code=30
                 )
             checks.append(
                 {

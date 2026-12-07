@@ -10,9 +10,9 @@ from newscrawler_local.sources.registry import SourceConfig
 def parse_rss(content: bytes, source: SourceConfig, limit: int) -> list[Article]:
     feed = feedparser.parse(content)
     if feed.bozo and not feed.entries:
-        raise AppError("RSS/Atom konnte nicht gelesen werden.", category="source_parse")
+        raise AppError("RSS/Atom could not be read.", category="source_parse")
     if not feed.get("version") and not feed.entries:
-        raise AppError("Antwort ist kein RSS/Atom-Feed.", category="source_parse")
+        raise AppError("Response is not an RSS/Atom feed.", category="source_parse")
     articles = []
     for entry in feed.entries[:limit]:
         summary = str(entry.get("summary", entry.get("description", "")))

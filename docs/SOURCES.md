@@ -1,23 +1,22 @@
-# Eigene Quellen und private Parser
+# Custom Sources and Private Parsers
 
-Das öffentliche Paket kennt Quellentypen, keine konkreten Anbieter. Jede neue
-Konfiguration hat `sources = []`. Die lokale `config.toml` wird weder ins Paket
-aufgenommen noch von Git verfolgt. Bestehende explizite Quellen funktionieren weiter;
-`init` überschreibt sie nicht. Quellen-IDs für vorhandene Datenbestände beibehalten.
+The public package knows source types, not specific providers. Each new
+configuration has `sources = []`. The local `config.toml` is neither included in the package
+nor tracked by Git. Existing explicit sources continue to work;
+`init` does not override them. Retain source IDs for existing datasets.
 
-## Vorlagen und erste Quelle
+## Templates and First Source
 
-`init` kopiert drei deaktivierte TOML-Beispiele und ein Parserbeispiel nach
-`source_templates/` neben die Konfiguration. Kopiere den gewünschten Block in die
-private `config.toml`. **Beim ersten Block die bisherige Zeile `sources = []`
-entfernen**, da TOML denselben Schlüssel nicht zweimal definieren darf.
-Die `.test`-Adressen sind absichtliche Platzhalter; eigene URL eintragen und erst
-danach `enabled = true` setzen. Änderungen erfordern keinen Eingriff in den Kern.
+`init` copies three disabled TOML examples and one parser example to
+`source_templates/` next to the configuration. Copy the desired block into the
+private `config.toml`. **When adding the first block, remove the existing line `sources = []`**, since TOML does not allow defining the same key twice.
+The `.test` addresses are intentional placeholders; enter your own URL and only then
+set `enabled = true`. Changes do not require intervention in the core.
 
 ```toml
 [[sources]]
-id = "meine_quelle"
-name = "Mein Feed"
+id = "my_source"
+name = "My feed"
 url = "https://example.test/feed.xml"
 kind = "rss"
 lang = "de"
@@ -25,15 +24,15 @@ enabled = false
 rules = ""
 ```
 
-RSS und Atom verwenden denselben Parser. Quellenregeln ergänzen das globale
-Interessenprofil. Entferne einen Block oder setze `enabled=false`, um diese Quelle
-auszuschalten. Die anderen Parserarten und die gespeicherte Historie bleiben bestehen.
-Ohne aktivierte Quellen liefern `run` und `serve` Exit 2, `sources list` eine leere
-Liste und `doctor` eine Quellenwarnung.
+RSS and Atom use the same parser. Source rules supplement the global
+interest profile. Remove a block or set `enabled=false` to disable this source.
+The other parser types and the stored history remain intact.
+Without active sources, `run` and `serve` return exit code 2, `sources list` returns an empty
+list, and `doctor` returns a source warning.
 
-## Statische HTML-Seiten
+## Static HTML pages
 
-Ein HTML-Block benutzt `kind="html"` und unmittelbar darunter beispielsweise:
+An HTML block uses `kind="html"` and immediately below it, for example:
 
 ```toml
 [sources.html]
@@ -45,32 +44,32 @@ date_selector = "time[datetime]"
 date_attribute = "datetime"
 ```
 
-`item_selector`, `title_selector` und `link_selector` sind erforderlich. Titel,
-Link, optionaler Teaser und Datum werden innerhalb jedes Artikelblocks gesucht.
-Mit `:scope` wird der Artikelblock selbst gewählt, etwa wenn `item_selector` bereits
-ein `<a>`-Element auswählt. Links kommen aus `href`; das optionale Datumsattribut
-ist standardmäßig `datetime`.
-Relative Links beziehen sich auf die tatsächliche Antwortadresse nach Redirects.
-Nicht interpretierbare oder zeitzonenlose Datumswerte bleiben unbekannt.
+`item_selector`, `title_selector` and `link_selector` are required. Title,
+link, optional teaser and date are searched within each article block.
+With `:scope` the article block itself is selected, for example when `item_selector` already
+selects a `<a>` element. Links come from `href`; the optional date attribute
+defaults to `datetime`.
+Relative links refer to the actual response address after redirects.
+Uninterpretable or timezone-less date values remain unknown.
 
-Ungültige Einzelartikel werden übersprungen; Artikelblöcke sind pro Antwort begrenzt.
-Wenn kein gültiger Artikel gefunden wird, erscheint ein Quellenfehler. Unsichere
-Links und die gemeinsame Übersichtsadresse werden nicht als Permalink übernommen.
-Selektoren müssen gültiges CSS sein. JavaScript-Rendering, Browsersteuerung,
-automatische Folgeseiten und Detailseiten-/Volltextabruf gehören nicht zu diesem Parser.
+Invalid individual articles are skipped; article blocks are limited per response.
+If no valid article is found, a source error appears.
+Unsafe links and the common overview address are not adopted as permalinks.
+Selectors must be valid CSS. JavaScript rendering, browser control,
+automatic follow-up pages and detail page/full text retrieval do not belong to this parser.
 
-## Private Python-Parser
+## Private Python parsers
 
-Die Beispieldatei `source_templates/custom_site.py.example` nach
-`source_plugins/custom_site.py` kopieren und dort anpassen. Der Ordner liegt neben
-der Konfiguration; ein anderer expliziter Ort ist über `[plugins].directory`
-möglich. Private Ordner innerhalb eines Checkouts selbst in `.gitignore` erfassen,
-wenn sie vom Standardnamen abweichen; niemals unter `src/` oder Paketressourcen ablegen.
+Copy the example file `source_templates/custom_site.py.example` to
+`source_plugins/custom_site.py` and adjust it there. The folder is located next to
+the configuration; another explicit location is possible via `[plugins].directory`.
+Record private folders within a checkout in `.gitignore` yourself
+if they deviate from the standard name; never place them under `src/` or package resources.
 
 ```toml
 [[sources]]
-id = "meine_sonderquelle"
-name = "Meine Sonderquelle"
+id = "custom_source"
+name = "My custom source"
 url = "https://example.test/custom-news/"
 kind = "plugin"
 plugin = "custom_site"
@@ -81,45 +80,45 @@ rules = ""
 category = "technology"
 ```
 
-Der Pluginname ist ein einfacher Dateistamm ohne `.py`, Verzeichnisse oder Punkte.
-Die Datei muss innerhalb des konfigurierten Pluginordners liegen; Symlinks dürfen
-diesen Ordner nicht verlassen. Die maximale Dateigröße beträgt 1 MB.
+The plugin name is a simple file stem without `.py`, directories or dots.
+The file must be located within the configured plugin folder; symlinks may not
+leave this folder. The maximum file size is 1 MB.
 
-Die Schnittstelle lautet:
+The interface is:
 
 ```python
 def parse(content: bytes, source: SourceConfig, limit: int) -> list[Article]: ...
 ```
 
-Der Kern ruft die URL ab und übergibt die begrenzten Antwortbytes. `source.options`
-enthält die optionalen privaten Parameter. Parser sollen ohne I/O beim Import und
-Parsing arbeiten. Sie liefern höchstens `limit` echte `Article`-Objekte mit der
-konfigurierten Quellen-ID, Titel und einem Artikelpermalink. Der Kern validiert und
-normalisiert Rückgaben; technische Fehler werden nicht als Ablehnung gespeichert.
+The core fetches the URL and passes the limited response bytes. `source.options`
+contains the optional private parameters. Parsers should work without I/O during import and
+parsing. They provide at most `limit` real `Article` objects with the
+configured source ID, title and an article permalink. The core validates and
+normalizes return values; technical errors are not stored as rejections.
 
-Plugins sind **vertrauenswürdiger lokaler Python-Code mit den Rechten des Prozesses**,
-keine Sandbox. Feedtexte und Modellantworten können keine Plugins auswählen oder
-installieren. Nur ausdrücklich konfigurierte, aktivierte und ausgewählte Plugins
-werden ausgeführt. `doctor` liest die Dateien zur Prüfung, führt sie aber nicht aus.
-Import-/Parserfehler erscheinen ohne privaten Fehlertext als Quellenfehler;
-andere Quellen laufen weiter. Fehlende ausgewählte Dateien sind Konfigurationsfehler.
+Plugins are **trusted local Python code with the rights of the process**,
+not a sandbox. Feed texts and model responses cannot select or
+install plugins. Only explicitly configured, enabled and selected plugins
+are executed. `doctor` reads the files for checking but does not execute them.
+Import/parser errors appear as source errors without private error text;
+other sources continue running. Missing selected files are configuration errors.
 
-Wheel und natives Bundle unterstützen externe Parser mit Python-Standardbibliothek
-und bereits gebündelten Bibliotheken, beispielsweise BeautifulSoup. Zusätzliche
-Abhängigkeiten und relative Imports weiterer privater Module sind in dieser ersten
-Schnittstelle nicht vorgesehen. Parserdateien werden nicht in den Anwendungsbuild
-kopiert; neutrale Vorlagen werden dagegen mitgeliefert.
+Wheel and native bundles support external parsers using the Python standard library
+and already bundled libraries, for example BeautifulSoup. Additional
+dependencies and relative imports of further private modules are not provided for in this first
+interface. Parser files are not copied into the application build; neutral templates,
+on the other hand, are included.
 
-## Parseränderungen und Betrieb
+## Parser changes and operation
 
-Quellenkonfiguration und Plugin-Dateiinhalt bestimmen den Parserfingerprint.
-Änderungen an Selektoren, Optionen oder Code invalidieren HTTP-Validatoren und den
-Bewertungscache; bereits ausgegebene Artikel bleiben gegen erneute Ausgabe geschützt.
-Der Bewertungsfingerprint gilt für das aktive Quellenprofil: Änderungen können auch
-andere noch nicht ausgegebene Artikel erneut zur Bewertung zulassen.
+Source configuration and plugin file content determine the parser fingerprint.
+Changes to selectors, options, or code invalidate HTTP validators and the
+evaluation cache; already published articles remain protected against re-publication.
+The evaluation fingerprint applies to the active source profile: changes can also
+allow other not-yet-published articles to be re-evaluated.
 
-Alle Schreiboperationen bleiben unter demselben Prozesslock, und CLI, Service und
-Hermes verwenden denselben Kern. Nach einem Upgrade können geänderte Parserfingerprints
-zur erneuten Bewertung bislang nicht ausgegebener Inhalte führen. Lokale URLs,
-Plugin-Dateien, Profile und Daten werden nicht automatisch migriert oder überschrieben.
-Historisches Konzept und Git-Historie werden durch diesen Umbau nicht bereinigt.
+All write operations remain under the same process lock, and CLI, service, and
+Hermes use the same core. After an upgrade, changed parser fingerprints can lead
+to re-evaluation of content that has not been published yet. Local URLs,
+plugin files, profiles, and data are not automatically migrated or overwritten.
+The historical concept and Git history are not cleaned up by this restructuring.

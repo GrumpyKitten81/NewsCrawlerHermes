@@ -26,16 +26,16 @@ def fetch(
                 deadline.remaining()
                 body.extend(chunk)
                 if len(body) > max_bytes:
-                    raise AppError("Quelle überschreitet das Größenlimit.", category="source_size")
+                    raise AppError("Source exceeds the size limit.", category="source_size")
             return bytes(body), {**dict(response.headers), "_response_url": str(response.url)}
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         retryable = status == 429 or status >= 500
         raise AppError(
-            f"Nachrichtenquelle antwortet mit HTTP {status}.",
+            f"News source responds with HTTP {status}.",
             category="source_http_retryable" if retryable else "source_http",
         ) from exc
     except httpx.HTTPError as exc:
         raise AppError(
-            "Nachrichtenquelle nicht erreichbar oder HTTP-Fehler.", category="source_http_retryable"
+            "News source is unreachable or returns an HTTP error.", category="source_http_retryable"
         ) from exc

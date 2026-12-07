@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>NewsCrawler Hermes · {{ digest.created_at }}</title>
 <style>body{font:17px/1.6 system-ui,sans-serif;max-width:820px;margin:3rem auto;padding:0 1.5rem;color:#17233a;background:#f7faf8}header{border-bottom:3px solid #1f6b4a}h1{font-size:2rem}h2{font-size:1.15rem}a{color:#1a5f45}article{padding:1rem 0;border-bottom:1px solid #d5e3dc}.brand,.meta,footer{font-size:.85rem;color:#596579}.brand{letter-spacing:.04em;text-transform:uppercase}</style></head>
-<body><header><p class="brand">NewsCrawler Hermes · lokal</p><h1>Lokaler News-Digest</h1><p class="meta">{{ digest.created_at }} · {{ digest["items"]|length }} Artikel · nicht die Azure-Version</p></header>
-{% for item in digest["items"] %}<article><p class="meta">{{ item.source_name }} · {{ item.lang }}{% if item.get("identity_kind") == "fallback" %} · Quellenlink (Permalink fehlt){% endif %}{% if item.published_at %} · {{ item.published_at }}{% endif %}</p><h2><a href="{{ item.url }}" rel="noreferrer noopener">{{ item.title }}</a></h2><div>{{ item.content_html }}</div></article>{% endfor %}
-{% if digest.diagnostics %}<details><summary>Diagnose: verworfene Artikel</summary><ul>{% for item in digest.diagnostics %}<li>{{ item.title }} ({{ item.status }})</li>{% endfor %}</ul></details>{% endif %}
-<footer><p>Kuratiert lokal mit Strata · NewsCrawler Hermes. Originaltitel und Quellenlinks bleiben erhalten.</p><p>{{ digest.id }}</p></footer></body></html>
+<body><header><p class="brand">NewsCrawler Hermes · agent-first</p><h1>News digest</h1><p class="meta">{{ digest.created_at }} · {{ digest["items"]|length }} articles · NewsCrawler Hermes</p></header>
+{% for item in digest["items"] %}<article><p class="meta">{{ item.source_name }} · {{ item.lang }}{% if item.get("identity_kind") == "fallback" %} · Source link (permalink unavailable){% endif %}{% if item.published_at %} · {{ item.published_at }}{% endif %}</p><h2><a href="{{ item.url }}" rel="noreferrer noopener">{{ item.title }}</a></h2><div>{{ item.content_html }}</div></article>{% endfor %}
+{% if digest.diagnostics %}<details><summary>Diagnostics: rejected articles</summary><ul>{% for item in digest.diagnostics %}<li>{{ item.title }} ({{ item.status }})</li>{% endfor %}</ul></details>{% endif %}
+<footer><p>Curated by NewsCrawler Hermes. Original article titles and source links are preserved.</p><p>{{ digest.id }}</p></footer></body></html>

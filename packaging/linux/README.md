@@ -1,7 +1,7 @@
 # Linux
 
-Mit `scripts/render_service.py --platform linux ...` eine systemd-Benutzer-Unit erzeugen.
-Die Datei nach `~/.config/systemd/user/newscrawler-local.service` kopieren, dann:
+Use `scripts/render_service.py --platform linux ...` to generate a systemd user unit.
+Copy the file to `~/.config/systemd/user/newscrawler-local.service`, then:
 
 ```sh
 systemctl --user daemon-reload
@@ -10,8 +10,8 @@ journalctl --user -u newscrawler-local -f
 systemctl --user stop newscrawler-local
 ```
 
-Betrieb ohne Login erfordert bewusst eingerichtetes User-Linger und eine ebenfalls
-verfügbare Strata-Instanz. Systemdienste unter einem eigenen Dienstkonto separat
-konfigurieren. Upgrade/Rollback und Datenrechte gemäß Runbook prüfen.
-Deinstallation: Dienst stoppen/deaktivieren, Unit entfernen und daemon-reload;
-Nutzdaten separat erhalten. Mindestdistribution/glibc je Bundle freigeben.
+Operation without login requires deliberately configured user lingering and an also
+available Strata instance. System services under their own service account must be configured separately.
+Verify upgrade/rollback and data permissions according to the runbook.
+Uninstallation: stop/disable the service, remove the unit, and run daemon-reload;
+preserve user data separately. Release minimum distribution/glibc requirements per bundle.

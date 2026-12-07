@@ -1,7 +1,5 @@
 # Quickstart
 
-*Deutsch: Doku auf Deutsch im [Runbook](RUNBOOK.md); dieser Quickstart ist Englisch.*
-
 Two ways in. The **normal journey** is agent-first: clone, talk to Hermes, get a
 recurring personalized digest. The manual path is a developer/operator fallback.
 Both run the same application core; nothing here requires editing repository files.
@@ -92,5 +90,5 @@ timeout budget, external scheduler mode).
 
 A synthetic sample newsletter rendered by the production renderer lives in
 [`examples/sample_digest/`](../examples/README.md) (`digest.html`, `digest.md`,
-`digest.json`, plus a screenshot); regenerate it with
+`digest.json`); regenerate it with
 `uv run --locked python scripts/generate_sample_digest.py`.

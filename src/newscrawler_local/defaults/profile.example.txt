@@ -1,13 +1,13 @@
-BEISPIELPROFIL:
-Dieses neutrale Beispiel vor dem produktiven Einsatz an die eigenen Interessen anpassen.
-Das persoenliche Profil gehoert in die nicht versionierte Datei profile.txt.
+EXAMPLE PROFILE:
+Adjust this neutral example to your own interests before productive use.
+The personal profile belongs in the unversioned file profile.txt.
 
-INTERESSEN:
-- Technologische Innovationen und deren wirtschaftliche Auswirkungen
-- Softwareentwicklung, kuenstliche Intelligenz und Robotik
-- Neue Geschaeftsmodelle und relevante Entwicklungen im Technologiesektor
+INTERESTS:
+- Technological innovations and their economic impact
+- Software development, artificial intelligence and robotics
+- New business models and relevant developments in the technology sector
 
-AUSSCHLUESSE:
-- Werbung, Produktplatzierung und Kaufberatung
-- Allgemeine Meldungen ohne Bezug zu den oben genannten Interessen
-- Wiederholte Berichterstattung ohne neue wesentliche Informationen
+EXCLUSIONS:
+- Advertising, product placement and purchase advice
+- General news without relevance to the above interests
+- Repeated reporting without new significant information

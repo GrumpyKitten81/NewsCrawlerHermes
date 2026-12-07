@@ -36,7 +36,10 @@ def test_html_escapes_titles_and_removes_active_content():
                 "source_name": "Source",
                 "lang": "de",
                 "published_at": None,
-                "content": '<script>alert(1)</script><img src="https://tracker.test/x"><strong>Good</strong>',
+                "content": (
+                    "<script>alert(1)</script><img "
+                    'src="https://tracker.test/x"><strong>Good</strong>'
+                ),
             }
         ],
         "diagnostics": [],
@@ -56,5 +59,5 @@ def test_atomic_exports_use_lf_bytes_on_all_platforms(tmp_path):
     from newscrawler_local.delivery.renderer import atomic_write
 
     destination = tmp_path / "digest.txt"
-    atomic_write(destination, "First line\nZweite Zeile: ä\n")
-    assert destination.read_bytes() == "First line\nZweite Zeile: ä\n".encode()
+    atomic_write(destination, "First line\nSecond line: café\n")
+    assert destination.read_bytes() == "First line\nSecond line: café\n".encode()

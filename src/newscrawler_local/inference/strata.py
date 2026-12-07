@@ -25,7 +25,7 @@ class StrataClient:
     ):
         settings = InferenceSettings.model_validate(settings.model_dump())
         if settings.provider == "openrouter" and not key.strip():
-            raise AppError("OpenRouter API-Key fehlt.", category="authentication", code=2)
+            raise AppError("OpenRouter API key is missing.", category="authentication", code=2)
         self.settings = settings
         self.deadline = deadline
         headers = {"Authorization": f"Bearer {key}"} if key else {}
@@ -51,13 +51,13 @@ class StrataClient:
                 with self.client.stream(method, path, json=body, timeout=timeout) as response:
                     if response.status_code in {401, 403}:
                         raise AppError(
-                            "Authentifizierung am Inferenz-Endpunkt fehlgeschlagen.",
+                            "Authentication at the inference endpoint failed.",
                             category="authentication",
                             code=2,
                         )
                     if response.status_code == 402:
                         raise AppError(
-                            "OpenRouter-Guthaben oder Ausgabenlimit prüfen (HTTP 402).",
+                            "Check OpenRouter credit or spending limit (HTTP 402).",
                             category="inference_credits",
                             code=2,
                         )
@@ -81,24 +81,23 @@ class StrataClient:
                         hints: list[str] = []
                         if "response_format" in detail:
                             hints.append(
-                                'output_mode = "validated_json" pruefen; '
-                                "json_schema wird vom Backend moeglicherweise "
-                                "nicht unterstuetzt"
+                                'Check output_mode = "validated_json"; json_schema '
+                                "might not be supported by the backend"
                             )
                         if "reasoning_effort" in detail:
                             hints.append(
-                                "reasoning_effort entfernen; das Backend lehnt den Parameter ab"
+                                "Remove reasoning_effort; the backend rejects the parameter"
                             )
-                        hint = (" Hinweise: " + "; ".join(hints)) if hints else ""
+                        hint = (" Hints: " + "; ".join(hints)) if hints else ""
                         raise AppError(
-                            f"Inferenz-Endpunkt lehnt die Anfrage ab (HTTP "
-                            f"{response.status_code}).{hint}",
+                            "Inference endpoint rejects the request "
+                            f"(HTTP {response.status_code}).{hint}",
                             category="inference_configuration",
                             code=2,
                         )
                     if response.status_code >= 300:
                         raise AppError(
-                            f"Inferenz-Endpunkt lehnt die Anfrage ab "
+                            "Inference endpoint rejects the request "
                             f"(HTTP {response.status_code}).",
                             category="inference_configuration",
                             code=2,
@@ -109,7 +108,7 @@ class StrataClient:
                         data.extend(chunk)
                         if len(data) > 2_000_000:
                             raise AppError(
-                                "Inferenz-Antwort überschreitet das Limit.",
+                                "Inference response exceeds the limit.",
                                 category="inference_response",
                                 code=30,
                             )
@@ -118,7 +117,7 @@ class StrataClient:
                     raise ValueError("Not an object")
                 if "error" in parsed:
                     raise AppError(
-                        "Inferenz-Anbieter meldet einen Fehler; offene Arbeit bleibt erhalten.",
+                        "Inference provider reports an error; pending work is retained.",
                         category="inference_provider",
                         code=30,
                     )
@@ -126,7 +125,7 @@ class StrataClient:
             except (httpx.HTTPError, ValueError) as exc:
                 if attempt == self.settings.max_retries:
                     raise AppError(
-                        "Inferenz-Endpunkt nicht erreichbar oder keine gültige API-Antwort.",
+                        "Inference endpoint is unreachable or returns no valid API response.",
                         category="inference_transport",
                         code=30,
                     ) from exc
@@ -139,7 +138,7 @@ class StrataClient:
             return [str(item["id"]) for item in response["data"]]
         except (KeyError, TypeError) as exc:
             raise AppError(
-                "Ungültige Modellliste vom Inferenz-Endpunkt.",
+                "Invalid model list from the inference endpoint.",
                 category="inference_response",
                 code=30,
             ) from exc
@@ -147,9 +146,7 @@ class StrataClient:
     def request(self, system: str, payload: Record, schema: type[T]) -> T:
         text = json.dumps(payload, ensure_ascii=False)
         if len(system) + len(text) > self.settings.max_input_chars:
-            raise AppError(
-                "Inferenz-Eingabebudget überschritten.", category="inference_budget", code=30
-            )
+            raise AppError("Inference input budget exceeded.", category="inference_budget", code=30)
         response_format: Record = {"type": "json_object"}
         if self.settings.output_mode == "json_schema":
             response_format = {
@@ -196,8 +193,10 @@ class StrataClient:
             except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
                 if correction:
                     raise AppError(
-                        "Inferenz-Endpunkt liefert keine vertragskonforme vollständige "
-                        "JSON-Antwort.",
+                        (
+                            "Inference endpoint does not provide a "
+                            "contract-compliant complete JSON response."
+                        ),
                         category="inference_response",
                         code=30,
                     ) from exc

@@ -44,9 +44,7 @@ def select(
                     kept.append(aliases[i]["article_id"])
                     counts[source] += 1
             return kept
-    raise AppError(
-        "Kuratierung liefert fremde oder doppelte IDs.", category="inference_ids", code=30
-    )
+    raise AppError("Curation returns foreign or duplicate IDs.", category="inference_ids", code=30)
 
 
 def refine(

@@ -1,8 +1,14 @@
 # Repository instructions
 
+This is an agent-first application. AI agents are the intended operators and
+contributors; people supply goals, preferences and explicit approvals. Treat this
+file as the primary entry point before setup, maintenance or extension.
+
 - Read `README.md`, `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` before feature work.
-- Preserve the historical concept in `docs/concept/`; document decisions and current
-  behavior separately. Do not claim planned capabilities are implemented.
+- Keep all maintained documentation, messages, templates and examples in English.
+- Preserve the historical meaning of the translated concept in `docs/concept/`;
+  document decisions and current behavior separately. Do not claim planned
+  capabilities are implemented. The original source is retained in Git history.
 - Use Python 3.12+, the `src/newscrawler_local` package, and uv with the committed lockfile.
 - Keep imports and data models free of network/database side effects.
 - CLI and service must share one processing core. No automatic cloud fallback.

@@ -30,18 +30,20 @@ from newscrawler_local.settings import ConfigurationError, Settings, load_settin
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="newscrawler-local",
-        description="Lokale Nachrichten, SQLite, Strata und optionale SMTP-Zustellung.",
+        description=(
+            "Agent-first news curation with SQLite, configurable inference and optional SMTP."
+        ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument(
         "--config",
         type=Path,
-        help="Explizite TOML-Datei (sonst NEWSCRAWLER_CONFIG oder Benutzerverzeichnis)",
+        help="Explicit TOML file (otherwise NEWSCRAWLER_CONFIG or user directory)",
     )
-    parser.add_argument("--data-dir", help="Datenverzeichnis überschreiben")
-    parser.add_argument("--profile-file", help="Profilpfad überschreiben")
-    parser.add_argument("--strata-url", help="Lokalen Strata-Endpoint überschreiben")
-    parser.add_argument("--model", help="Strata-Modellkennung überschreiben")
+    parser.add_argument("--data-dir", help="Override data directory")
+    parser.add_argument("--profile-file", help="Override profile path")
+    parser.add_argument("--strata-url", help="Override local Strata endpoint")
+    parser.add_argument("--model", help="Override Strata model identifier")
     parser.add_argument("--verbose", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -50,36 +52,34 @@ def build_parser() -> argparse.ArgumentParser:
         item.add_argument("--json", action="store_true", dest="as_json")
         return item
 
-    command("paths", "Effektive Pfade ohne Anlage anzeigen")
-    init = command(
-        "init", "Konfiguration, Profil und SQLite initialisieren; vorhandene Dateien erhalten"
-    )
+    command("paths", "Display effective paths without creating files")
+    init = command("init", "Initialize configuration, profile and SQLite; preserve existing files")
     init.add_argument("--strata-env-file")
     init.add_argument("--strata-key-name", default="STRATA_API_KEY")
-    doctor_cmd = command("doctor", "Konfiguration, Datenbank und Strata prüfen")
+    doctor_cmd = command("doctor", "Check configuration, database and Strata")
     doctor_cmd.add_argument("--inference", action="store_true")
-    run = command("run", "Einen vollständigen Nachrichtenlauf ausführen")
+    run = command("run", "Run a complete news cycle")
     run.add_argument("--once", action="store_true", required=True)
     run.add_argument("--source", action="append", dest="source_ids")
     run.add_argument("--request-id")
     run.add_argument("--delivery", choices=["configured", "none"], default="configured")
-    resume = command("resume", "Fehlgeschlagene/offene Arbeit fortsetzen, ohne erneuten Crawl")
+    resume = command("resume", "Resume failed/open work without re-crawling")
     resume.add_argument("--run-id", required=True)
     resume.add_argument("--delivery", choices=["configured", "none"], default="configured")
-    command("serve", "Eigenen Scheduler im Vordergrund starten")
-    status_cmd = command("status", "Läufe, offene Bewertungen und Zustellung lesen")
+    command("serve", "Start the built-in scheduler in the foreground")
+    status_cmd = command("status", "Read runs, pending evaluations and delivery status")
     status_cmd.add_argument("--run-id")
-    results = command("results", "Persistierten Digest lesen oder reproduzierbar exportieren")
+    results = command("results", "Read persisted digest or export reproducibly")
     group = results.add_mutually_exclusive_group()
     group.add_argument("--latest", action="store_true")
     group.add_argument("--id")
     results.add_argument("--format", choices=["html", "markdown", "json"], default="markdown")
     results.add_argument("--output", type=Path)
-    sources = commands.add_parser("sources", help="Quellenstatus")
+    sources = commands.add_parser("sources", help="Source status")
     source_cmd = sources.add_subparsers(dest="source_command", required=True).add_parser("list")
     source_cmd.add_argument("--json", action="store_true", dest="as_json")
     deliveries = commands.add_parser(
-        "deliveries", help="Outbox prüfen und gezielt erneut zustellen"
+        "deliveries", help="Inspect the outbox and retry selected deliveries"
     )
     dc = deliveries.add_subparsers(dest="delivery_command", required=True)
     for name in ("list", "flush", "retry"):
@@ -90,20 +90,20 @@ def build_parser() -> argparse.ArgumentParser:
             item.add_argument(
                 "--accept-duplicate-risk",
                 action="store_true",
-                help="Nur nach Klärung einer unklaren SMTP-Annahme",
+                help="Only after clarifying an unclear SMTP acceptance",
             )
-    clean = command("cleanup", "Aufbewahrungsregeln anwenden")
+    clean = command("cleanup", "Apply retention rules")
     clean.add_argument("--dry-run", action="store_true")
-    backups = command("backup", "Konsistente SQLite-, Profil- und Export-Sicherung")
+    backups = command("backup", "Consistent SQLite, profile and export backup")
     backups.add_argument("--output", type=Path, required=True)
-    restores = command("restore", "Backup geprüft in neues Datenverzeichnis wiederherstellen")
+    restores = command("restore", "Restore verified backup to new data directory")
     restores.add_argument("--from", type=Path, required=True, dest="source")
     restores.add_argument("--output", type=Path, required=True)
-    legacy = command("migrate-legacy", "SQLite- oder Cosmos-JSONL-Bestand historisch importieren")
+    legacy = command("migrate-legacy", "Import historical SQLite or Cosmos-JSONL inventory")
     legacy.add_argument("--from", type=Path, required=True, dest="source")
     legacy.add_argument("--dry-run", action="store_true")
     legacy.add_argument("--jsonl", action="store_true")
-    config = commands.add_parser("config", help="Lokale Konfiguration prüfen")
+    config = commands.add_parser("config", help="Check local configuration")
     check = config.add_subparsers(dest="config_command", required=True).add_parser("check")
     check.add_argument("--json", action="store_true", dest="as_json")
     return parser
@@ -246,7 +246,7 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
             if args.request_id and (
                 len(args.request_id) > 200 or any(c in args.request_id for c in "\r\n\0")
             ):
-                raise AppError("Ungültige Auftrags-ID.", category="configuration", code=2)
+                raise AppError("Invalid job ID.", category="configuration", code=2)
             result = run_pipeline(
                 settings,
                 config,
@@ -273,7 +273,7 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
                 if args.run_id:
                     run = repo.one("SELECT * FROM runs WHERE id=?", (args.run_id,))
                     if not run:
-                        raise AppError("Lauf nicht gefunden.", category="results")
+                        raise AppError("Run not found.", category="results")
                     run["result"] = json.loads(run.pop("result_json"))
                     return {"status": "succeeded", "run": run}, 0
                 return {"status": "succeeded", **repo.status()}, 0
@@ -295,7 +295,7 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
                 }, 0
             newsletter = repo.newsletter(args.id)
             if not newsletter:
-                raise AppError("Kein fertiger Newsletter vorhanden.", category="results", code=1)
+                raise AppError("No completed newsletter is available.", category="results", code=1)
             snapshot = json.loads(newsletter["snapshot_json"])
             if args.as_json:
                 return {
@@ -325,26 +325,25 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
         if args.command == "results":
             newsletter = repo.newsletter(args.id)
             if not newsletter:
-                raise AppError("Kein Newsletter vorhanden.", category="results")
+                raise AppError("No newsletter is available.", category="results")
             paths = render(
                 json.loads(newsletter["snapshot_json"]), args.output.resolve(), [args.format]
             )
             return {"status": "succeeded", "files": paths}, 0
         if args.command == "deliveries":
             if not settings.smtp.enabled:
-                raise AppError("SMTP ist deaktiviert.", category="configuration", code=2)
+                raise AppError("SMTP is disabled.", category="configuration", code=2)
             if args.delivery_command == "retry":
                 delivery = repo.one("SELECT * FROM deliveries WHERE id=?", (args.id,))
                 if not delivery or delivery["status"] not in {"failed", "unknown"}:
                     raise AppError(
-                        "Nur fehlgeschlagene oder unklare Zustellung erneut anfordern.",
+                        "Request redelivery only for failed or unclear deliveries.",
                         category="configuration",
                         code=2,
                     )
                 if delivery["status"] == "unknown" and not args.accept_duplicate_risk:
                     raise AppError(
-                        "Unklare SMTP-Annahme erst prüfen; "
-                        "danach --accept-duplicate-risk verwenden.",
+                        "Check unclear SMTP acceptance first; then use --accept-duplicate-risk.",
                         category="configuration",
                         code=2,
                     )
@@ -362,7 +361,7 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
                 "errors": errors,
                 "exported": exports,
             }, 2 if any(e.get("code") == 2 for e in errors) else 40 if errors else 0
-    raise AppError("Unbekannte Operation.", category="configuration", code=2)
+    raise AppError("Unknown operation.", category="configuration", code=2)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -401,7 +400,7 @@ def main(argv: list[str] | None = None) -> int:
         message = (
             str(exc)
             if isinstance(exc, (AppError, ConfigurationError))
-            else "Operation fehlgeschlagen; Pfade, Rechte und Konfiguration prüfen."
+            else "Operation failed; check paths, permissions and configuration."
         )
         payload = {"status": "failed", "errors": [{"category": category, "message": message}]}
         if code == 20:
@@ -422,14 +421,14 @@ def main(argv: list[str] | None = None) -> int:
         return code
     except Exception:
         if args.verbose:
-            logging.exception("Unerwarteter Programmfehler")
+            logging.exception("Unexpected application error")
         emit(
             {
                 "status": "failed",
                 "errors": [
                     {
                         "category": "runtime",
-                        "message": "Unerwarteter Programmfehler; Laufzustand und Diagnose prüfen.",
+                        "message": "Unexpected program error; check run state and diagnostics.",
                     }
                 ],
             },
@@ -443,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
                 "errors": [
                     {
                         "category": "interrupted",
-                        "message": "Verarbeitung unterbrochen; offene Arbeit bleibt erhalten.",
+                        "message": "Processing interrupted; open work is preserved.",
                     }
                 ],
             },

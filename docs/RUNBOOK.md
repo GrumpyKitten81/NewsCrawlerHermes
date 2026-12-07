@@ -1,48 +1,38 @@
 # Runbook
 
-Betriebsverantwortung: Projektbetreiber; Vertretung und Eskalationskontakt bei
-produktiver Einrichtung festlegen. Strata wird separat betrieben und von dieser
-App weder gestartet noch beendet. Alle Datenverzeichnisse müssen auf lokalem
-Datenträger liegen, außerhalb synchronisierter Cloud-/Netzlaufwerke.
+Operational responsibility: Define the project operator; establish representation and escalation contact for productive setup. Strata is operated separately and is neither started nor stopped by this app. All data directories must reside on a local disk, outside synchronized cloud/network drives.
 
-## Voraussetzungen und Installation
+## Prerequisites and Installation
 
-Benötigt werden Python 3.12+ und
-[uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.19 bis <0.14.
-Für Bewertung und Kuratierung ein lokales OpenAI-kompatibles Inferenz-Backend
-mit geladenem Modell bereitstellen (Strata als Standard, alternativ Ollama oder
-LM Studio; siehe „Modell-Backends“). Der Standardendpunkt ist
+Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.19 to <0.14 are required.
+Provide a local OpenAI-compatible inference backend with a loaded model for evaluation and curation (Strata as standard, alternatively Ollama or LM Studio; see "Model Backends"). The default endpoint is
 `http://127.0.0.1:8080/v1`.
 
-Im Checkout die gelockten Abhängigkeiten installieren und initialisieren:
+Install and initialize the locked dependencies in the checkout:
 
 ```sh
 uv sync --locked --dev
 uv run --locked newscrawler-local --config ./config.toml --data-dir ./data init
 ```
 
-`init` legt Konfiguration, Beispielprofil und SQLite-Datenbank sowie deaktivierte
-Quellenvorlagen unter `source_templates/` und den privaten Ordner `source_plugins/`
-an. Bestehende Dateien werden erhalten. Persönliche Interessen ausschließlich in
-der nicht versionierten `profile.txt` pflegen und die Quellen wie unten beschrieben
-einrichten. Das unveränderte Beispielprofil ist vor dem ersten Lauf anzupassen.
+`init` creates configuration, sample profile, and SQLite database as well as disabled source templates under `source_templates/` and the private folder `source_plugins/`
+. Existing files are preserved. Manage personal interests exclusively in the non-versioned `profile.txt` and set up sources as described below. The unmodified sample profile must be adjusted before the first run.
 
-Explizite Pfad- und Modelloptionen von `init` werden nur in einer **neuen**
-Konfiguration gespeichert. Nachträgliche Änderungen an Profil, Quellen oder
-Datenpfaden in `config.toml` vornehmen.
+Explicit path and model options from `init` are saved only in a **new**
+configuration. Make subsequent changes to profile, sources, or data path in `config.toml`.
 
-## Schlüssel und Konfiguration
+## Keys and Configuration
 
-Den Strata-Schlüssel als `NEWSCRAWLER_STRATA_API_KEY` in der Prozessumgebung
-bereitstellen oder eine ausdrücklich ausgewählte Datei referenzieren.
-Bei einer neuen Installation kann die Initialisierung beispielsweise so erfolgen:
+Provide the Strata key as `NEWSCRAWLER_STRATA_API_KEY` in the process environment
+or reference an explicitly selected file.
+For a new installation, initialization can be performed as follows, for example:
 
 ```sh
 uv run --locked newscrawler-local --config ./config.toml --data-dir ./data init --strata-env-file ~/.hermes/.env --strata-key-name STRATA_API_KEY
 ```
 
-Bei vorhandener Konfiguration die Referenz manuell im bestehenden
-`[inference]`-Abschnitt ergänzen:
+With existing configuration, manually add the reference in the existing
+`[inference]` section:
 
 ```toml
 [inference]
@@ -50,41 +40,40 @@ api_key_file = "~/.hermes/.env"
 api_key_file_variable = "STRATA_API_KEY"
 ```
 
-Die Datei wird nur für den gewählten Schlüssel gelesen, nie ausgeführt, kopiert
-oder vollständig in die Umgebung geladen. Für eine Datei mit ausschließlich dem
-Rohschlüssel `api_key_file_variable` weglassen. Die dedizierte Umgebungsvariable
-hat Vorrang. `.env` wird nicht automatisch geladen.
+The file is read only for the selected key, never executed, copied,
+or fully loaded into the environment. Omit `api_key_file_variable` for a file containing exclusively the
+raw key. The dedicated environment variable takes precedence. `.env` is not automatically loaded.
 
-Dateirechte auf Secret-Quelle, Konfiguration, Daten und Backups auf den jeweiligen
-Benutzer/Dienst begrenzen. Neue Nutzverzeichnisse erhalten 0700 und private Dateien
-restriktive Rechte, soweit das Betriebssystem diese Modi unterstützt.
+Restrict file permissions on secret source, configuration, data, and backups to the respective
+user/service. New user directories receive 0700 and private files restrictive permissions,
+as far as the operating system supports these modes.
 
-Priorität: globale CLI-Optionen → explizite `NEWSCRAWLER_*`-Variablen → TOML → Defaults.
-Unterstützte Überschreibungen: `NEWSCRAWLER_MODE`, `NEWSCRAWLER_TIMEZONE`,
+Priority: global CLI options → explicit `NEWSCRAWLER_*` variables → TOML → Defaults.
+Supported overrides: `NEWSCRAWLER_MODE`, `NEWSCRAWLER_TIMEZONE`,
 `NEWSCRAWLER_DATA_DIR`, `NEWSCRAWLER_PROFILE_FILE`, `NEWSCRAWLER_STRATA_BASE_URL`,
-`NEWSCRAWLER_STRATA_MODEL`. Der Endpunkt
-muss eine Loopback-Adresse sein; WSL-/Remote-Betrieb ist separat einzurichten.
+`NEWSCRAWLER_STRATA_MODEL`. The endpoint
+must be a loopback address; WSL/remote operation must be set up separately.
 
-Ohne `--config` gilt `NEWSCRAWLER_CONFIG`, danach das Benutzer-Konfigurationsverzeichnis.
-`paths --json` zeigt effektive Pfade, ohne sie anzulegen. Relative Pfade in TOML
-beziehen sich auf die Konfigurationsdatei. `~` bezeichnet den aktuellen Benutzer;
-benannte Benutzerpfade wie `~anderer-benutzer` werden plattformübergreifend abgewiesen.
-Standarddaten liegen in den von `platformdirs` bestimmten Benutzerverzeichnissen,
-Exporte unter `newsletters/`.
+Without `--config`, `NEWSCRAWLER_CONFIG` applies, followed by the user configuration directory.
+`paths --json` displays effective paths without creating them. Relative paths in TOML
+refer to the configuration file. `~` denotes the current user;
+named user paths such as `~another-user` are rejected cross-platform.
+Standard data resides in user directories determined by `platformdirs`,
+exports under `newsletters/`.
 
-## Modell-Backends (Strata, Ollama, LM Studio)
+## Model backends (Strata, Ollama, LM Studio)
 
-Alle Backends sprechen die OpenAI-Chat-Completions-API auf einer
-Loopback-Adresse unter `/v1` (Port erforderlich). Es gibt keinen automatischen
-Fallback: immer genau der konfigurierte Endpunkt wird verwendet.
+All backends communicate with the OpenAI Chat Completions API on a
+loopback address at `/v1` (port required). There is no automatic
+fallback: always exactly the configured endpoint is used.
 
-| Backend | `base_url` | API-Key | `output_mode` |
+| Backend | `base_url` | API key | `output_mode` |
 | --- | --- | --- | --- |
-| Strata (Standard) | `http://127.0.0.1:8080/v1` | erforderlich | `validated_json` |
-| Ollama | `http://localhost:11434/v1` | keiner (`require_api_key = false`) | `validated_json` |
-| LM Studio | `http://localhost:1234/v1` | keiner (`require_api_key = false`) | `json_schema` |
+| Strata (default) | `http://127.0.0.1:8080/v1` | required | `validated_json` |
+| Ollama | `http://localhost:11434/v1` | none (`require_api_key = false`) | `validated_json` |
+| LM Studio | `http://localhost:1234/v1` | none (`require_api_key = false`) | `json_schema` |
 
-Beispiel für einen Backend ohne Authentifizierung:
+Example for a backend without authentication:
 
 ```toml
 [inference]
@@ -93,54 +82,49 @@ model = "qwen3:8b"
 require_api_key = false
 ```
 
-- `require_api_key = false` verzichtet auf den `Authorization`-Header, wenn
-  kein Schlüssel gefunden wird; die Fehlermeldung bei fehlendem Schlüssel nennt
-  diese Option.
-- Lehnt das Backend `response_format` oder `reasoning_effort` ab (HTTP 400/422),
-  nennt die Fehlermeldung den betroffenen Parameter und den passenden
-  Konfigurationsschlüssel. Dafür werden höchstens 4096 Antwortbytes untersucht;
-  rohe Backend-Fehlertexte werden nicht ausgegeben, da sie private Eingaben
-  oder Zugangsdaten enthalten können.
-- Chat-Templates mit Thinking-Ausgabe (z. B. LM Studio) legen die completions
-  manchmal ausschließlich in `reasoning_content`. Akzeptiert wird dieses Feld
-  nur, wenn es vollständig gegen das Antwortschema validiert — niemals
- teilweise Prosa.
-- Kleine Modelle (z. B. 3B) kopieren Artikel-IDs in großen Batches oft nicht
-  zuverlässig; dann `max_batch_articles` verkleinern (z. B. 5). Fehlgeschlagene
-  Batches bleiben offen und werden vom nächsten Lauf automatisch neu bewertet.
-- Nach jeder Umkonfiguration `doctor --inference --json` ausführen; es prüft
-  Erreichbarkeit (`/health`, sonst `/v1/models`), Modellpräsenz und eine
-  strukturierte Test-Completion gegen das aktive Backend.
+- `require_api_key = false` omits the `Authorization` header if
+  no key is found; the error message when a key is missing mentions this option.
+- If the backend rejects `response_format` or `reasoning_effort` (HTTP 400/422),
+  the error message names the affected parameter and the corresponding
+  configuration key. For this, at most 4096 response bytes are examined;
+  raw backend error texts are not output, as they may contain private inputs
+  or credentials.
+- Chat templates with thinking output (e.g., LM Studio) sometimes place completions
+  exclusively in `reasoning_content`. This field is accepted only if it fully validates against the response schema — never
+ partial prose.
+- Small models (e.g., 3B) often do not reliably copy article IDs in large batches; then reduce `max_batch_articles` (e.g., to 5). Failed
+  batches remain open and are automatically re-evaluated by the next run.
+- Run `doctor --inference --json` after each reconfiguration; it checks reachability (`/health`, otherwise `/v1/models`), model presence, and a structured test completion against the active backend.
 
-Reale Smoke-Tests pro Backend (Modell geladen, dann):
+Live smoke tests for each backend (load the model first):
 
 ```sh
 uv run --locked newscrawler-local --config ./config.toml doctor --inference --json
 uv run --locked newscrawler-local --config ./config.toml run --once --json
 ```
 
-Der dokumentierte Stand der Live-Validierung steht in
+The documented status of live validation is in
 [VALIDATION.md](VALIDATION.md).
 
-## Quellen vor dem ersten Lauf konfigurieren
+## Configure sources before the first run
 
-Neue Konfigurationen enthalten `sources = []`. Entferne diese Zeile beim Einfügen
-des ersten `[[sources]]`-Blocks aus `source_templates/` in die private `config.toml`.
-URL und gegebenenfalls Selektoren anpassen, danach `enabled=true` setzen.
-Ohne aktivierte Quellen beenden sich `run` und `serve` mit Exit 2; `doctor` meldet
-hierfür eine Warnung. Vorhandene explizite Quellenlisten bleiben unverändert gültig.
+New configurations contain `sources = []`. Remove this line when inserting
+the first `[[sources]]` block from `source_templates/` into the private `config.toml`.
+Adjust URL and selectors if necessary, then set `enabled=true`.
+Without activated sources, `run` and `serve` terminate with Exit 2; `doctor` reports
+a warning for this. Existing explicit source lists remain valid unchanged.
 
-Private Parser liegen standardmäßig in `source_plugins/` neben der Konfiguration.
-Das Plugin wird nur bei einem ausgewählten, aktivierten Quelleneintrag ausgeführt.
-Es hat die Rechte des App-Prozesses. Keine fremden Parser ungeprüft installieren.
-Statisches HTML wird ohne Browser verarbeitet; JavaScript-Rendering, Pagination
-und automatischer Volltextabruf sind nicht implementiert.
+Private parsers are located by default in `source_plugins/` next to the configuration.
+The plugin is executed only for a selected, activated source entry.
+It has the permissions of the app process. Do not install unverified third-party parsers.
+Static HTML is processed without a browser; JavaScript rendering, pagination,
+and automatic full-text retrieval are not implemented.
 
-Vollständige Beispiele und Fehlerbehandlung: [Quellen und Plugins](SOURCES.md).
+Complete examples and error handling: [Sources and Plugins](SOURCES.md).
 
-## Ersten Lauf prüfen
+## Check the first run
 
-Nach Anpassung von Profil und Quellen sowie Einrichtung der Schlüsselreferenz:
+After adjusting profile and sources as well as setting up the key reference:
 
 ```sh
 uv run --locked newscrawler-local --config ./config.toml config check --json
@@ -149,84 +133,84 @@ uv run --locked newscrawler-local --config ./config.toml run --once --delivery n
 uv run --locked newscrawler-local --config ./config.toml results --latest --format markdown
 ```
 
-`config check` validiert lokal ohne Netzwerk. `doctor` prüft Profil,
-SQLite-Integrität und Strata-Health; mit `--inference` zusätzlich die authentifizierte
-Modellliste und eine kleine Completion. Das bestätigt die konfigurierte
-Antwortvalidierung, keine fachliche Modellqualität oder serverseitig erzwungene
-JSON-Grammatik. Dafür das Referenzset gesondert bewerten.
+`config check` validates locally without network. `doctor` checks profile,
+SQLite integrity, and strata health; with `--inference` additionally the authenticated
+model list and a small completion. This confirms the configured
+response validation, not domain-specific model quality or server-side enforced
+JSON grammar. Evaluate the reference set separately for that.
 
-## CLI-Referenz
+## CLI reference
 
-Globale Optionen stehen **vor** dem Unterbefehl. Die komplette Hilfe enthält die Details:
+Global options come **before** the subcommand. The complete help contains the details:
 
 ```sh
 uv run --locked newscrawler-local --help
 ```
 
-| Befehl | Wirkung |
+| Command | Effect |
 | --- | --- |
-| `init` | Konfiguration, Profil, Datenbank anlegen |
-| `config check --json` | TOML und Schema ohne Netzwerk prüfen |
-| `doctor --inference --json` | Profil, Integrität, Health, Modellliste und Completion prüfen |
-| `run --once --json` | Vollständigen Lauf ausführen |
-| `run --once --source meine_quelle --delivery none --request-id my-id --json` | Auf Quelle begrenzen, Versand auslassen, Auftrag identifizieren |
-| `resume --run-id <id> --json` | Offene Verarbeitung ohne erneuten Crawl fortsetzen |
-| `serve` | Scheduler im Vordergrund; benötigt `mode="service"` |
-| `status --json` / `status --run-id <id> --json` / `sources list --json` | Persistierten Zustand lesen |
-| `results --latest --format markdown` | Fertigen Digest ausgeben |
-| `results --id <id> --format html --output <verzeichnis> --json` | Snapshot erneut exportieren |
-| `deliveries list --json` / `deliveries flush --json` | Outbox lesen bzw. ausstehende Ausgabe/Zustellung bearbeiten |
-| `deliveries retry --id <id> --json` | Bekannten Fehler erneut zustellen |
-| `cleanup --dry-run --json` | Fällige Aufbewahrung anzeigen |
-| `backup --output <neues-verzeichnis> --json` | Konsistente Sicherung |
-| `restore --from <backup> --output <neues-datenverzeichnis> --json` | Prüfsummen und Integrität prüfen, separat wiederherstellen |
-| `migrate-legacy --from ../NewsCrawler/news_articles.db --dry-run --json` | Altbestand lesend prüfen; ohne Dry-Run historisch importieren |
-| `migrate-legacy --from export.jsonl --jsonl --json` | Cosmos-Dokumentexport lokal importieren |
+| `init` | Create configuration, profile, database |
+| `config check --json` | Check TOML and schema without network |
+| `doctor --inference --json` | Check profile, integrity, health, model list, and completion |
+| `run --once --json` | Execute a complete run |
+| `run --once --source my_source --delivery none --request-id my-id --json` | Restrict to source, skip delivery, identify task |
+| `resume --run-id <id> --json` | Continue open processing without re-crawling |
+| `serve` | Scheduler in foreground; requires `mode="service"` |
+| `status --json` / `status --run-id <id> --json` / `sources list --json` | Read persisted state |
+| `results --latest --format markdown` | Output finished digest |
+| `results --id <id> --format html --output <directory> --json` | Re-export snapshot |
+| `deliveries list --json` / `deliveries flush --json` | Read outbox or process pending output/delivery |
+| `deliveries retry --id <id> --json` | Redeliver known error |
+| `cleanup --dry-run --json` | Display due retention |
+| `backup --output <new-directory> --json` | Consistent backup |
+| `restore --from <backup> --output <new-data-directory> --json` | Check checksums and integrity, restore separately |
+| `migrate-legacy --from ../NewsCrawler/news_articles.db --dry-run --json` | Read-only check of legacy inventory; historically import without dry-run |
+| `migrate-legacy --from export.jsonl --jsonl --json` | Import Cosmos document export locally |
 
-Mit `--json`: ein JSON-Dokument auf stdout, Diagnose auf stderr. Hilfe und
-Argparse-Nutzungsfehler sind normale CLI-Ausgaben. Exit-Codes: 0 Erfolg (auch leer),
-2 Konfiguration/Authentifizierung, 10 Teilergebnis, 20 belegt/bereits zugelassener
-Auftrag, 30 Inferenz, 40 Zustellung, 1 sonstiger Fehler.
+With `--json`: one JSON document on stdout, diagnostics on stderr. Help and
+argparse usage errors are normal CLI outputs. Exit codes: 0 success (even if empty),
+2 configuration/authentication, 10 partial result, 20 occupied/already admitted
+task, 30 inference, 40 delivery, 1 other error.
 
-## Regulärer Betrieb
+## Regular operation
 
-Manuell `run --once --json`; Status über `status --json`, `sources list --json` und
-`deliveries list --json`. Ergebnisse mit `results --latest --format markdown` lesen.
-HTML-/Markdown-/JSON-Dateien liegen unter dem effektiven Exportpfad.
+Manually `run --once --json`; status via `status --json`, `sources list --json`, and
+`deliveries list --json`. Read results with `results --latest --format markdown`.
+HTML/Markdown/JSON files are located under the effective export path.
 
-Eigenständig: `mode="service"` setzen und `serve` im Vordergrund starten oder die
-[OS-Dienstdateien](../packaging/README.md) erzeugen und installieren.
-Default: 09:00, 12:00 und 18:00 in Europe/Madrid. SIGINT/SIGTERM stoppt neue Arbeit;
-ein aktiver Worker erhält die konfigurierte Stop-Frist, danach wird nur dieser
-Worker beendet. Der nächste Lauf übernimmt abgebrochene Zustände unter dem Lock.
+Standalone: Set `mode="service"` and start `serve` in the foreground or generate and install the
+[OS service files](../packaging/README.md).
+Default: 09:00, 12:00 and 18:00 in Europe/Madrid. SIGINT/SIGTERM stops new work;
+an active worker receives the configured stop deadline, after which only this
+worker is terminated. The next run takes over interrupted states under the lock.
 
-Hermes: Service stoppen, `mode="external"` setzen und die
-[Hermes-Anleitung](../integrations/hermes/README.md) verwenden. Beim Rückwechsel
-Hermes-Job pausieren, laufende Arbeit abschließen, dann Service aktivieren.
-Ein alter Heartbeat allein berechtigt nie zur Übernahme eines belegten Locks.
+Hermes: Stop service, set `mode="external"` and use the
+[Hermes guide](../integrations/hermes/README.md). When switching back,
+pause the Hermes job, complete running work, then activate the service.
+An old heartbeat alone never authorizes taking over a held lock.
 
-## Fehlerbehandlung
+## Troubleshooting
 
-| Befund | Maßnahme |
+| Finding | Action |
 | --- | --- |
-| Exit 2 | Konfigurationsfelder, Profil, Schlüsselquelle, Modellkennung und Authentifizierung prüfen |
-| Exit 10 | Quellen-/Exportfehler im Ergebnis und Quellenstatus prüfen; Teilergebnisse bleiben erhalten |
-| Exit 20 | Vorhandene Verarbeitung/identischen Auftrag abwarten; nicht in paralleler Schleife neu starten |
-| Exit 30 | Strata, Gesamtbudget, JSON-Vertrag oder ID-Fehler prüfen; danach `resume --run-id <id> --json` |
-| Exit 40 | Newsletter bleibt verfügbar; Outboxstatus prüfen, gezielt erneut zustellen |
-| `interrupted` | `resume` verarbeitet offene Daten ohne erneuten Crawl; ein neuer `run` ruft Quellen zusätzlich ab |
-| Export fehlt/beschädigt | `results --id <id> --format html --output <ziel> --json`; ursprünglicher Snapshot bleibt maßgeblich |
-| Quelle HTTP 403 | Anbieterzugang prüfen; andere Quellen laufen weiter, kein Umgehen von Zugangssperren |
-| Schema unbekannt | Passende App-Version/Backup verwenden; nie alte Binärdatei gegen neues Schema erzwingen |
+| Exit 2 | Check configuration fields, profile, key source, model ID and authentication |
+| Exit 10 | Check source/export errors in result and source status; partial results are retained |
+| Exit 20 | Wait for existing processing/identical job; do not restart in parallel loop |
+| Exit 30 | Check strata, total budget, JSON contract or ID errors; then `resume --run-id <id> --json` |
+| Exit 40 | Newsletter remains available; check outbox status, specifically redeliver |
+| `interrupted` | `resume` processes open data without a new crawl; a new `run` additionally fetches sources |
+| Export missing/corrupt | `results --id <id> --format html --output <destination> --json`; original snapshot remains authoritative |
+| Source HTTP 403 | Check provider access; other sources continue running, no bypassing of access blocks |
+| Schema unknown | Use matching app version/backup; never force old binary against new schema |
 
-stdout enthält bei `--json` genau ein Dokument, Diagnose geht auf stderr. Dienstlogs
-werden über systemd/journal, launchd-Logpfade beziehungsweise WinSW gesammelt.
-Service-Laufstatus steht zusätzlich in SQLite. Keine vollständigen Prompts oder
-Zugangsdaten in Supportberichte übernehmen. Logrotation beim Diensthost einrichten.
+stdout contains exactly one document with `--json`, diagnostics go to stderr. Service logs
+are collected via systemd/journal, launchd log paths or WinSW respectively.
+Service run status is additionally stored in SQLite. Do not include complete prompts or
+credentials in support reports. Set up log rotation on the service host.
 
-## SMTP einrichten und Zustellung klären
+## Setting up SMTP and Clarifying Delivery
 
-SMTP ist aus. Zum Aktivieren vollständige Einstellungen ergänzen:
+SMTP is disabled. To enable, add complete settings:
 
 ```toml
 [smtp]
@@ -240,56 +224,56 @@ sender = "reader@example.com"
 recipients = ["reader@example.com"]
 ```
 
-Alternativ `tls="tls"` mit dem passenden Port. Zertifikatsprüfung bleibt aktiv.
-Das Passwort wird erst bei aktivierter Zustellung benötigt. `--delivery none`
-unterdrückt Versand und die Anlage neuer SMTP-Aufträge für diesen Lauf.
+Alternatively `tls="tls"` with the matching port. Certificate verification remains active.
+The password is only required when delivery is enabled. `--delivery none`
+suppresses sending and adding new SMTP jobs for this run.
 
-`deliveries flush --json` verarbeitet exportierbare Newsletter und `pending`-Aufträge,
-ohne Crawl oder Modell. `deliveries retry --id <id> --json` wiederholt bekannte Fehler.
-Bei `unknown` erst beim Mailserver/Empfänger anhand Message-ID klären. Nur nach
-bewusster Abwägung `--accept-duplicate-risk` ergänzen. SMTP bietet keine garantierte
-exakt einmalige Zustellung; stabile Message-IDs ersetzen diese Prüfung nicht.
+`deliveries flush --json` processes exportable newsletters and `pending` jobs,
+without crawl or model. `deliveries retry --id <id> --json` repeats known errors.
+For `unknown`, first clarify with the mail server/recipient using Message-ID. Only after
+deliberate consideration add `--accept-duplicate-risk`. SMTP offers no guaranteed
+exactly-once delivery; stable Message-IDs do not replace this check.
 
-## Backup, Restore und Upgrade
+## Backup, Restore and Upgrade
 
 ```sh
-uv run --locked newscrawler-local --config ./config.toml backup --output /absoluter/neuer/backup-pfad --json
-uv run --locked newscrawler-local restore --from /absoluter/backup-pfad --output /absoluter/neuer/datenpfad --json
+uv run --locked newscrawler-local --config ./config.toml backup --output /absolute/new/backup-path --json
+uv run --locked newscrawler-local restore --from /absolute/backup-path --output /absolute/new/data-path --json
 ```
 
-Das Backup verwendet die SQLite-Backup-API und enthält Profil, Originalkonfiguration,
-verfügbare Exporte und SHA-256-Manifest. Secret-Dateien werden nicht mitkopiert.
-Sicherungsziel getrennt vom Exportpfad wählen. Intervall, externes Sicherungsmedium
-und Aufbewahrung müssen beim Betreiber eingerichtet werden.
+The backup uses the SQLite backup API and includes profile, original configuration,
+available exports and SHA-256 manifest. Secret files are not copied.
+Choose a backup target separate from the export path. Interval, external backup medium
+and retention must be set up by the operator.
 
-Restore prüft alle Manifestdateien und SQLite-Integrität. Nur ein **neues** Ziel ist
-erlaubt. Danach `config.original.toml` separat kopieren und `[storage].data_dir`,
-`[profile].file`, `[output].directory` sowie Secret-Referenz auf das Restore-Ziel
-anpassen. Newsletter werden beim nächsten Lauf/Outbox-Flush aus Snapshots erneut
-exportiert, damit alte absolute Pfade nicht weiterverwendet werden. Historische
-`sent`-Zustellungen werden nicht erneut gesendet; unterbrochene `sending` werden `unknown`.
-Vor Produktivwechsel Mengen, Stichproben, `doctor` und einen Probeexport prüfen.
+Restore checks all manifest files and SQLite integrity. Only a **new** target is
+allowed. Then separately copy `config.original.toml` and adapt `[storage].data_dir`,
+`[profile].file`, `[output].directory` as well as the secret reference to the restore target.
+Newsletters are re-exported from snapshots during the next run/outbox flush
+so that old absolute paths are not reused. Historical
+`sent` deliveries are not resent; interrupted `sending` are `unknown`.
+Before switching to production, check quantities, samples, `doctor` and a test export.
 
-Upgrade: Scheduler stoppen, Ende aktiver Arbeit prüfen, Backup anlegen, neues Paket
-installieren, `doctor` und Probeexport prüfen, Scheduler starten. Rollback nur mit
-passendem Schema oder eigenständig geprüftem Restore. Keine ungetestete Down-Migration.
+Upgrade: Stop scheduler, check end of active work, create backup, install new package
+check `doctor` and test export, start scheduler. Rollback only with
+matching schema or independently verified restore. No untested down-migration.
 
-## Migration und Aufbewahrung
+## Migration and Retention
 
-`migrate-legacy --from ../NewsCrawler/news_articles.db --dry-run --json` prüft den
-Altbestand ausschließlich lesend. Ohne Dry-Run importieren; Wiederholungen werden
-per Dateifingerprint erkannt. `--jsonl` akzeptiert exportierte Cosmos-Dokumente.
-Legacy-Hashes, Titelübersetzungen, rohe Datumswerte und ursprüngliche Relevanz bleiben
-als Herkunft erhalten. Unklare Zeitzonen werden gemeldet, nicht still als UTC behandelt.
-Importierte Artikel sind historisch und für automatische Zustellung gesperrt.
+`migrate-legacy --from ../NewsCrawler/news_articles.db --dry-run --json` checks the
+legacy inventory in read-only mode. Do not import without a dry run; repetitions are
+detected by file fingerprint. `--jsonl` accepts exported Cosmos documents.
+Legacy hashes, title translations, raw date values and original relevance remain
+preserved as provenance. Unclear time zones are reported, not silently treated as UTC.
+Imported articles are historical and blocked from automatic delivery.
 
-Wartung läuft vor einem Verarbeitungslauf höchstens wöchentlich. Vorab mit
-`cleanup --dry-run --json` prüfen. Kalenderbasierte Defaults: sechs Monate Inhalte,
-zwölf Monate Identitätsmarker. Offene Bewertungen, nicht exportierte Newsletter und
-nicht bestätigte Zustellungen sind geschützt. Exporte werden nur innerhalb des
-konfigurierten Exportverzeichnisses entfernt. Backups unterliegen eigener Aufbewahrung.
+Maintenance runs at most weekly before a processing run. Check beforehand with
+`cleanup --dry-run --json`. Calendar-based defaults: six months of content,
+twelve months of identity markers. Open reviews, non-exported newsletters and
+unconfirmed deliveries are protected. Exports are only deleted within the
+configured export directory. Backups are subject to their own retention rules.
 
-## Qualität und Auslieferung
+## Quality and Delivery
 
 ```sh
 uv run --locked ruff check .
@@ -301,18 +285,18 @@ uv run --locked python scripts/check_wheel.py
 uv run --locked --group packaging pyinstaller packaging/newscrawler.spec
 ```
 
-Standardtests sind offline. CI deckt Python 3.12 auf Linux/macOS/Windows sowie
-3.13/3.14 auf Linux ab. Der manuelle Bundle-Workflow baut auf jedem Zielsystem.
-Optionale Commit-Hooks: `uv run --locked pre-commit install`.
+Standard tests are offline. CI covers Python 3.12 on Linux/macOS/Windows as well as
+3.13/3.14 on Linux. The manual bundle workflow builds on each target system.
+Optional commit hooks: `uv run --locked pre-commit install`.
 
-Weitere Details: [Teststrategie](TESTING.md), [Paket- und Bundle-Builds](../packaging/README.md),
-[Validierungsnachweise](VALIDATION.md) und [offene Abnahmen](ROADMAP.md).
+Further details: [Test Strategy](TESTING.md), [Package and Bundle Builds](../packaging/README.md),
+[Validation Evidence](VALIDATION.md) and [Open Acceptances](ROADMAP.md).
 
-## OpenRouter ausdrücklich aktivieren
+## Explicit OpenRouter opt-in
 
-Lokale Inferenz bleibt der Standard. OpenRouter ist der einzige unterstützte
-Cloud-Endpunkt; weder ein lokaler Fehler noch ein vorhandener Hermes-Schlüssel
-aktiviert Cloud-Nutzung. Im bestehenden `[inference]`-Abschnitt beispielsweise:
+Local inference remains the default. OpenRouter is the only supported
+cloud endpoint; neither a local error nor an existing Hermes key
+activates cloud usage. In the existing `[inference]` section, for example:
 
 ```toml
 [inference]
@@ -330,57 +314,57 @@ max_output_tokens = 2048
 max_retries = 2
 ```
 
-Das ist eine ausdrückliche Freigabe zur Übertragung des geladenen Interessenprofils,
-der jeweiligen Quellenregeln sowie Artikelvorschauen an OpenRouter und den dort
-gewählten Modellanbieter: temporäre Artikel-IDs, Quellen-IDs, Sprache, Titel bis
-300 Zeichen, Teaser bis 500 Zeichen zur Bewertung beziehungsweise bis 200 Zeichen
-zur Kuratierung. Die App sendet keine Datenbankdatei oder Profil-Datei als Anhang;
-der Profiltext ist Bestandteil der Anfrage. API-Schlüssel gehen nur als
-Authentifizierungsheader an OpenRouter. Die dedizierte Umgebungsvariable hat
-Vorrang vor der ausdrücklich benannten Schlüsseldatei. Keine automatische Suche
-in Hermes-Profilen und kein Übernehmen des lokalen Strata-Schlüssels.
+This is explicit authorization to transmit the loaded interest profile,
+the respective source rules and article previews to OpenRouter and the model
+provider selected there: temporary article IDs, source IDs, language, titles up
+to 300 characters, teasers up to 500 characters for evaluation or up to 200 characters
+for curation. The app does not send a database file or profile file as an attachment;
+the profile text is part of the request. API keys are sent only as
+authentication headers to OpenRouter. The dedicated environment variable takes
+precedence over the explicitly named key file. No automatic search
+in Hermes profiles and no adoption of the local Strata key.
 
-Die API verwendet ein ausdrücklich gewähltes Modell, keinen Auto-Router und keine
-Modellliste für Fallbacks. `require_parameters=true` verhindert das stille Ignorieren
-angefragter Parameter; `allow_fallbacks=false` deaktiviert OpenRouters Anbieterfallbacks.
-`data_collection="deny"` schränkt die Anbieterauswahl gemäß OpenRouter-Datenrichtlinien
-ein, ist aber keine Zusicherung lokaler Verarbeitung oder vollständiger Nicht-Speicherung.
-Siehe [OpenRouter Routing](https://openrouter.ai/docs/guides/routing/provider-selection)
-und [Structured Outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
-Nicht unterstützte Formate/Parameter liefern Fehler statt stiller Anpassungen.
-`reasoning_effort` wird bei OpenRouter in `reasoning.effort` abgebildet; die
-Unterstützung hängt vom konkreten Modell ab. Bei Umstellung von Strata dessen
-`reasoning_effort`-Eintrag gegebenenfalls entfernen.
+The API uses an explicitly selected model, no auto-router and no
+model list for fallbacks. `require_parameters=true` prevents silently ignoring
+requested parameters; `allow_fallbacks=false` disables OpenRouter's provider fallbacks.
+`data_collection="deny"` restricts the provider selection according to OpenRouter data policies,
+but is not a guarantee of local processing or complete non-storage.
+See [OpenRouter Routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+and [Structured Outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
+Unsupported formats/parameters return errors instead of silent adjustments.
+`reasoning_effort` is mapped to `reasoning.effort` with OpenRouter; support
+depends on the specific model. When switching from Strata, remove its
+`reasoning_effort` entry if applicable.
 
-`doctor --inference` prüft die Modellliste und führt eine kostenpflichtige kleine
-Completion aus. `doctor` ohne `--inference` prüft bei OpenRouter nur die Erreichbarkeit
-über `/models`, nicht Konto, Guthaben oder Modellqualität. HTTP 402 meldet
-Guthaben-/Ausgabenlimits mit Exit 2; 401/403 Authentifizierungsprobleme, 404 ein
-nicht verfügbares Modell bzw. einen Endpunkt. Bei 429/5xx gelten die konfigurierten
-begrenzten Wiederholungen und die Gesamtdeadline. Auch fehlgeschlagene oder
-wiederholte Anfragen können Kosten verursachen; die App ersetzt kein Kontobudget.
-Preise, Kontext- und Ratenlimits sind modell-/anbieterabhängig und vor Nutzung im
-[Modellkatalog](https://openrouter.ai/models) und unter
-[Limits](https://openrouter.ai/docs/api/reference/limits) zu prüfen. Ausgabenlimits
-im OpenRouter-Konto bzw. am Schlüssel setzen. Ein eingestelltes Modell wird nicht
-automatisch ersetzt: explizit ein neues Modell konfigurieren und erneut prüfen.
-Provider-, Endpoint-, Modell- und Revisionswechsel ändern den Bewertungsfingerprint;
-bereits ausgegebene Artikel bleiben gegen erneute Ausgabe geschützt.
+`doctor --inference` checks the model list and performs a paid small
+completion. `doctor` without `--inference` only checks reachability with OpenRouter
+via `/models`, not account, balance or model quality. HTTP 402 reports
+balance/spending limits with exit code 2; 401/403 authentication issues, 404 an
+unavailable model or endpoint. For 429/5xx errors, the configured
+limited retries and the overall deadline apply. Even failed or
+repeated requests can incur costs; the app does not replace account budget.
+Prices, context and rate limits are model/provider-dependent and must be checked before use in the
+[Model Catalog](https://openrouter.ai/models) and under
+[Limits](https://openrouter.ai/docs/api/reference/limits). Set spending limits
+in the OpenRouter account or on the key. A configured model is not
+automatically replaced: explicitly configure a new model and check again.
+Changes to provider, endpoint, model and revision change the evaluation fingerprint;
+articles already issued remain protected against reissuing.
 
-Ein kleiner echter End-to-End-Test mit ausschließlich erfundenen Daten, temporärer
-Datenbank und neutralem Profil (kein SMTP, keine echten Nachrichtenquellen):
+A small real end-to-end test using exclusively invented data, a temporary
+database, and a neutral profile (no SMTP, no real news sources):
 
 ```sh
 uv run --locked python scripts/smoke_openrouter.py --allow-cloud --model google/gemini-3.1-flash-lite --key-file ~/.hermes/.env
 ```
 
-Dieser Test ist kostenpflichtig und gehört nicht zu den Standardtests. Er verlangt
-`--allow-cloud`, verwendet JSON-Schema und maximal 256 Ausgabetokens pro Anfrage.
-Die bestehende lokale Konfiguration wird nicht verändert. Zur Rückkehr zum lokalen
-Modell `provider="local"`, `allow_cloud=false`, lokalen Endpunkt und dessen Modell
-sowie Schlüsselreferenz setzen. Es findet kein automatischer Wechsel statt.
+This test is paid and does not belong to the standard tests. It requires
+`--allow-cloud`, uses JSON schema, and a maximum of 256 output tokens per request.
+The existing local configuration is not changed. To return to the local
+model `provider="local"`, `allow_cloud=false`, local endpoint and its model
+as well as key reference set it. No automatic switch takes place.
 
-Claude- und Codex-CLI sind keine unterstützten Inferenzbackends dieser Version.
-Eine spätere CLI-Anbindung benötigt einen eigenen Prozessadapter mit kontrollierten
-Rechten, Zeitlimits und demselben JSON-/ID-Vertrag; sie startet nicht implizit durch
-die Auswahl von OpenRouter.
+Claude and Codex CLI are not supported inference backends of this version.
+A later CLI integration requires its own process adapter with controlled
+permissions, time limits, and the same JSON/ID contract; it does not start implicitly by
+selecting OpenRouter.

@@ -16,7 +16,7 @@ def select_in(block: Tag, selector: str | None) -> Tag | None:
 def parse_html(content: bytes, source: SourceConfig, limit: int) -> list[Article]:
     selectors = source.html
     if selectors is None:
-        raise AppError("HTML-Selektoren fehlen.", category="configuration", code=2)
+        raise AppError("HTML selectors are missing.", category="configuration", code=2)
     soup = BeautifulSoup(content, "html.parser")
     blocks = soup.select(selectors.item_selector)
     articles: list[Article] = []
@@ -51,7 +51,7 @@ def parse_html(content: bytes, source: SourceConfig, limit: int) -> list[Article
         )
     if not articles:
         raise AppError(
-            "HTML enthält keine gültigen Artikel für die konfigurierten Selektoren.",
+            "HTML contains no valid articles for the configured selectors.",
             category="source_parse",
         )
     return articles

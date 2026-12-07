@@ -35,7 +35,7 @@ def flush(
                 {
                     "category": "export",
                     "newsletter_id": newsletter["id"],
-                    "message": "Newsletter-Export fehlgeschlagen.",
+                    "message": "Newsletter export failed.",
                 }
             )
     if smtp:

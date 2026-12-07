@@ -117,7 +117,7 @@ def main() -> None:
 
     steps: list[str] = []
     if not state["checkout_is_repo"]:
-        steps.append("checkout: kein NewsCrawlerHermes-Checkout (pyproject.toml fehlt)")
+        steps.append("checkout: no NewsCrawlerHermes checkout (pyproject.toml missing)")
     if not state["uv_available"]:
         steps.append("install: uv installieren (https://docs.astral.sh/uv/) — Betreiber fragen")
     if not state["app_installed"]:
@@ -130,20 +130,22 @@ def main() -> None:
         )
     if config_present and state["sources_enabled"] == 0:
         steps.append(
-            "configure: Quellen mit dem Betreiber klären; Vorlage examples/sources.optin.toml"
-            " ist opt-in (Beiträge nach Regeln des Betreibers in ./config.toml ergänzen)"
+            "configure: clarify sources with the operator; template "
+            "examples/sources.optin.toml is opt-in (add entries "
+            "according to the operator's rules in ./config.toml)"
         )
     if config_present and not state["inference_reachable"]:
         steps.append(
-            "inference: lokales Strata starten oder base_url/model in ./config.toml korrigieren;"
-            " danach: uv run --locked newscrawler-local --config ./config.toml doctor"
-            " --inference --json"
+            "inference: start local Strata or correct "
+            "base_url/model in ./config.toml; then: uv run --locked "
+            "newscrawler-local --config ./config.toml doctor "
+            "--inference --json"
         )
     if not state["skill_installed"]:
         steps.append(
-            "skill: integrations/hermes/newscrawler-local/SKILL.md nach"
-            f" {hermes_home / 'skills' / 'newscrawler-local' / 'SKILL.md'} kopieren"
-            " (nicht überschreiben)"
+            "skill: copy integrations/hermes/newscrawler-local/SKILL.md to "
+            f"{hermes_home / 'skills' / 'newscrawler-local' / 'SKILL.md'} "
+            "(do not overwrite)"
         )
     if not state["wrapper_script_present"]:
         steps.append(
@@ -154,12 +156,12 @@ def main() -> None:
         )
     if not state["cron_jobs_matching"]:
         steps.append(
-            "cron (nur nach ausdrücklicher Anforderung und erfolgreichem Testlauf):"
-            f' hermes cron create "<zeiten>" --name "<name>" --timezone <tz>'
-            f" --script {args.script_name} --no-agent --deliver local --catch-up on"
+            "cron (only upon explicit request and successful test run): "
+            'hermes cron create "<times>" --name "<name>" --timezone <tz> '
+            f"--script {args.script_name} --no-agent --deliver local --catch-up on"
         )
     else:
-        steps.append("cron: bereits vorhanden — keinen zweiten Job anlegen (Idempotenz)")
+        steps.append("cron: already configured — do not create a duplicate job (idempotency)")
 
     print(
         json.dumps(

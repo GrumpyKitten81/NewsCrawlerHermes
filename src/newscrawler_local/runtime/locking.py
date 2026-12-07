@@ -17,7 +17,7 @@ def exclusive(data_dir: Path, name: str = "processing") -> Iterator[None]:
         lock.acquire()
     except portalocker.exceptions.LockException as exc:
         raise AppError(
-            "Eine andere Instanz verarbeitet dieses Datenverzeichnis.", category="busy", code=20
+            "Another instance is processing this data directory.", category="busy", code=20
         ) from exc
     try:
         yield

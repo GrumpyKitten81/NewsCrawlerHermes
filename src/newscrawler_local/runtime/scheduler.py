@@ -41,13 +41,13 @@ def latest_slot(now: datetime, since: datetime, times: list[str], timezone: str)
 def service(settings: Settings, config: Path, stop: Event | None = None) -> None:
     if settings.mode != "service":
         raise AppError(
-            "serve benötigt mode=service; externen Scheduler vorher pausieren.",
+            "serve requires mode=service; pause the external scheduler beforehand.",
             category="configuration",
             code=2,
         )
     if not any(source.enabled for source in settings.sources):
         raise AppError(
-            "Keine Quellen aktiviert. Quellen in config.toml ergänzen.",
+            "No sources activated. Add sources in config.toml.",
             category="configuration",
             code=2,
         )

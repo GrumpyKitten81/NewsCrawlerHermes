@@ -1,38 +1,38 @@
-# Auslieferung
+# Distribution
 
-`uv build` erzeugt Wheel und Quelldistribution. `scripts/check_wheel.py` installiert
-das Wheel samt gelockten Runtime-Abhängigkeiten in einer frischen Umgebung und
-prüft CLI und Ressourcen außerhalb des Checkout-Verzeichnisses.
-Wheel- und Bundle-Prüfung führen außerdem die HTML-Pipeline und ein externes
-privates Plugin gegen einen temporären Loopback-Testserver aus. Nachrichten und
-Inferenzantworten sind synthetisch; Internet und echte Strata-Inferenz werden
-dabei nicht verwendet.
+`uv build` builds the wheel and source distribution. `scripts/check_wheel.py` installs
+the wheel along with locked runtime dependencies in a fresh environment and
+tests the CLI and resources outside the checkout directory.
+The wheel and bundle checks also execute the HTML pipeline and an external
+private plugin against a temporary loopback test server. Messages and
+inference responses are synthetic; internet access and real Strata inference are
+not used during this process.
 
 ```sh
 uv run --locked --group packaging pyinstaller packaging/newscrawler.spec
 ```
 
-Das Ergebnis liegt unter `dist/newscrawler-local/`, die Binärdatei heißt
-`newscrawler-local` beziehungsweise `newscrawler-local.exe`. Das Bundle enthält
-Konfigurations-/Profilvorlagen, SQL-Migration, Templates, Zeitzonendaten und
-Paketmetadaten. Strata, Hermes und Modellgewichte bleiben getrennt.
-Konkrete Quellen und private Parser werden nicht eingepackt. `init` exportiert
-deaktivierte Quellenbeispiele; private Parser bleiben neben der lokalen
-Konfiguration in `source_plugins/`. Siehe [Quellen und Plugins](../docs/SOURCES.md).
-Bundles müssen auf dem jeweiligen Zielsystem gebaut und geprüft werden.
+The result is located at `dist/newscrawler-local/`, the binary file is named
+`newscrawler-local` or `newscrawler-local.exe`. The bundle contains
+configuration/profile templates, SQL migration, templates, timezone data, and
+package metadata. Strata, Hermes, and model weights remain separate.
+Specific sources and private parsers are not included. `init` exports
+deactivated source examples; private parsers remain alongside the local
+configuration in `source_plugins/`. See [Sources and Plugins](../docs/SOURCES.md).
+Bundles must be built and tested on the respective target system.
 
 ```sh
 uv run --locked python scripts/check_bundle.py
 ```
 
-Dienstdateien ohne Aktivierung erzeugen:
+Generate service files without activation:
 
 ```sh
-uv run --locked python scripts/render_service.py --platform linux --app /absoluter/pfad/newscrawler-local --config /absoluter/pfad/config.toml --logs /absoluter/logpfad --output /absoluter/neuer/vorlagenpfad
+uv run --locked python scripts/render_service.py --platform linux --app /absolute/path/newscrawler-local --config /absolute/path/config.toml --logs /absolute/log-path --output /absolute/new/template-path
 ```
 
-Für macOS `--platform macos`, für Windows `--platform windows` verwenden.
-Die Pfade müssen zum jeweiligen Zielsystem gehören. Logverzeichnis mit passenden
-Rechten vor dem Start anlegen, `mode="service"` setzen und andere Scheduler stoppen.
-Siehe [Linux](linux/README.md), [macOS](macos/README.md), [Windows](windows/README.md)
-und das [Runbook](../docs/RUNBOOK.md).
+Use `--platform macos` for macOS, `--platform windows` for Windows.
+The paths must belong to the respective target system. Create a log directory with appropriate
+permissions before starting, set `mode="service"`, and stop other schedulers.
+See [Linux](linux/README.md), [macOS](macos/README.md), [Windows](windows/README.md)
+and the [Runbook](../docs/RUNBOOK.md).

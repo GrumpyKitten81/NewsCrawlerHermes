@@ -1,18 +1,18 @@
-# Entwicklung
+# Contributing
 
-Mit `uv sync --locked --dev` einrichten. Die Basis ist Python 3.12; `uv.lock`
-versioniert konkrete Abhängigkeiten. Module im `src`-Layout halten, neue Tests
-unter `tests/unit/` oder `tests/integration/` ablegen.
+Set up with `uv sync --locked --dev`. The basis is Python 3.12; `uv.lock`
+versions concrete dependencies. Keep modules in the `src` layout, place new tests
+under `tests/unit/` or `tests/integration/`.
 
-Vor einem Commit die [Qualitätschecks](docs/TESTING.md) ausführen.
-Optional `uv run --locked pre-commit install` aktivieren. Bei Dependency-Änderungen
-`uv lock` ausführen, Tests wiederholen und `pyproject.toml` samt Lockdatei committen.
-CI-Actions sind auf Commit-SHAs festgelegt und werden über Dependency-PRs aktualisiert.
+Run the [quality checks](docs/TESTING.md) before a commit.
+Optionally enable `uv run --locked pre-commit install`. In case of dependency changes
+run `uv lock`, repeat tests and commit `pyproject.toml` along with the lock file.
+CI actions are pinned to commit SHAs and are updated via dependency PRs.
 
-Fachlogik bleibt vom Transport und von CLI/Service/Hermes getrennt. Keine I/O beim
-Import oder in Datenmodellen; keine echten Netztests im Standardlauf. Änderungen
-am CLI-Vertrag, Konfigurationsschema oder Verhalten in README, Runbook und
-Changelog nachführen. Wesentliche Architekturentscheidungen als nächste ADR erfassen.
+Domain logic remains separated from transport and from CLI/Service/Hermes. No I/O during
+import or in data models; no real network tests in the standard run. Changes
+to the CLI contract, configuration schema or behavior must be updated in README, Runbook and
+Changelog. Record essential architectural decisions as the next ADR.
 
-Eigene Schlüssel, Profile, Datenbanken, Newsletter und Logs nicht committen.
-Keine Lizenz für fremden Altcode voraussetzen; Herkunft bei Übernahme prüfen.
+Do not commit own keys, profiles, databases, newsletters and logs.
+Do not assume a license for third-party legacy code; check provenance when adopting it.

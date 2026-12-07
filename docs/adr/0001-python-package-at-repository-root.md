@@ -1,25 +1,25 @@
-# ADR 0001: Eigenständiges Python-Paket im Repository-Root
+# ADR 0001: Standalone Python Package in the Repository Root
 
-- Status: angenommen für das Grundgerüst
-- Datum: 2026-12-05
+- Status: accepted for the basic structure
+- Date: 2026-12-05
 
-## Kontext
+## Context
 
-Das Ursprungskonzept empfiehlt `local_app/`, um einen bestehenden Azure-Pfad im
-gleichen Repository unberührt zu lassen. Dieses Repository enthält ausschließlich
-das Konzept; Altcode und Cloud-Deployment liegen nicht vor.
+The original concept recommends `local_app/` to leave an existing Azure path in the
+same repository untouched. This repository contains exclusively
+the concept; legacy code and cloud deployment are not present.
 
-## Entscheidung
+## Decision
 
-`pyproject.toml` und `uv.lock` liegen im Root, der installierbare Code unter
-`src/newscrawler_local/`. Konsolenbefehl und Importname folgen dem Konzept.
-Python 3.12 ist die initiale Basis; Tests für weitere Python-Versionen werden in
-CI getrennt ausgeführt. SQLite, Strata und die beiden Betriebsmodi bleiben wie
-geplant. Es wird keine Weboberfläche und kein Container vorausgesetzt.
+`pyproject.toml` and `uv.lock` are located in the root, with installable code under
+`src/newscrawler_local/`. The console command and import name follow the concept.
+Python 3.12 is the initial baseline; tests for further Python versions are executed
+separately in CI. SQLite, Strata, and the two operating modes remain as
+planned. No web interface or container is required.
 
-## Konsequenzen
+## Consequences
 
-Ein Installationspfad, ein Lockfile und ein gemeinsamer Qualitätsworkflow genügen.
-Es wird kein leerer Azure-Bereich angelegt. Eine spätere Übernahme des Altbestands
-geschieht gezielt und ohne Cloud-Abhängigkeiten im lokalen Standardpaket.
-Das Originalkonzept bleibt unverändert unter `docs/concept/` erhalten.
+One installation path, one lockfile and a shared quality workflow are sufficient.
+No empty Azure scope is created. A later migration of the legacy inventory
+occurs in a targeted manner and without cloud dependencies in the local standard package.
+The historical concept is preserved as an English translation under `docs/concept/`; its original is retained in Git history.

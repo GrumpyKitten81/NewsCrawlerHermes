@@ -1,25 +1,21 @@
-# OPT-IN Beispieldatei: bewusster Einstieg, keine automatische Aktivierung.
-# Die Standardkonfiguration (config.example.toml, `init`) bleibt quellenleer.
-# Diese Datei erst verwenden, indem du sie als eigene config.toml übernimmst
-# oder die [[sources]]-Blöcke kopierst. Alle drei Feeds sind nur verlinkte,
-# öffentlich erreichbare Angebote fremder Anbieter: vor Dauerbetrieb Lizenz,
-# Robots/ToS und Zitierweise beim jeweiligen Anbieter prüfen; Entnahme und
-# Speicherung der Artikel erfolgt in deiner lokalen Datenbank.
+# Explicit opt-in examples. The default configuration remains source-free.
+# Copy this file or selected source blocks into your private config.toml.
+# Review each publisher's terms before fetching and storing content.
 config_version = 1
 mode = "external"
 timezone = "Europe/Berlin"
 
 [[sources]]
-id = "beispiel_tagesschau"
-name = "tagesschau.de Gesamt-Feed"
-url = "https://www.tagesschau.de/xml/rss2/"
+id = "example_bbc_world"
+name = "BBC News World"
+url = "https://feeds.bbci.co.uk/news/world/rss.xml"
 kind = "rss"
-lang = "de"
+lang = "en"
 enabled = true
 rules = ""
 
 [[sources]]
-id = "beispiel_bbc_tech"
+id = "example_bbc_tech"
 name = "BBC News Technology"
 url = "https://feeds.bbci.co.uk/news/technology/rss.xml"
 kind = "rss"
@@ -28,8 +24,8 @@ enabled = true
 rules = ""
 
 [[sources]]
-id = "beispiel_python_blog"
-name = "Python Insider (Atom-Feed, über denselben Parser)"
+id = "example_python_blog"
+name = "Python Insider (Atom feed, shared parser)"
 url = "https://blog.python.org/feeds/posts/default"
 kind = "rss"
 lang = "en"

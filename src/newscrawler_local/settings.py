@@ -207,7 +207,7 @@ class Settings(SettingsModel):
 
     def resolve(self, value: str, config_path: Path) -> Path:
         if value.startswith("~") and len(value) > 1 and value[1] not in {"/", chr(92)}:
-            raise ConfigurationError("Benannte Benutzerpfade (~user) werden nicht unterstützt.")
+            raise ConfigurationError("Named user paths (~user) are not supported.")
         path = Path(value).expanduser()
         return (path if path.is_absolute() else config_path.resolve().parent / path).resolve()
 
@@ -246,7 +246,7 @@ def load_settings(path: Path, overrides: dict[str, object] | None = None) -> Set
         with path.open("rb") as stream:
             raw = tomllib.load(stream)
     except (OSError, ValueError) as exc:
-        raise ConfigurationError("Konfiguration nicht lesbar oder kein gültiges TOML.") from exc
+        raise ConfigurationError("Configuration is not readable or is not valid TOML.") from exc
     # Explicit, documented application variables only. Secrets are resolved separately.
     environment = {
         "NEWSCRAWLER_MODE": ("mode",),
@@ -276,4 +276,4 @@ def load_settings(path: Path, overrides: dict[str, object] | None = None) -> Set
         return Settings.model_validate(raw)
     except ValidationError as exc:
         fields = sorted({".".join(map(str, error["loc"])) for error in exc.errors()})
-        raise ConfigurationError("Ungültige Konfigurationsfelder: " + ", ".join(fields)) from exc
+        raise ConfigurationError("Invalid configuration fields: " + ", ".join(fields)) from exc

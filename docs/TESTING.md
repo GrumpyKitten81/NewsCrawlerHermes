@@ -1,4 +1,4 @@
-# Teststrategie
+# Testing strategy
 
 ```sh
 uv run --locked ruff check .
@@ -10,49 +10,47 @@ uv build
 uv run --locked python scripts/check_wheel.py
 ```
 
-Standardtests sperren Netzwerk im Testprozess mit `pytest-socket`. Echte Quellen-
-und Inferenztests sind separat zu aktivieren; `live` ist standardmäßig ausgeschlossen.
-HTTP-Fakes verwenden `httpx.MockTransport`; Parser laufen gegen gespeicherte Bytes.
+Standard tests block the network in the test process using `pytest-socket`. Real source-
+and inference tests must be activated separately; `live` is excluded by default.
+HTTP fakes use `httpx.MockTransport`; parsers run against stored bytes.
 
-| Bereich | Geprüfte Eigenschaften |
+| Area | Tested properties |
 | --- | --- |
-| Pipeline | Vollständiger Lauf, zweiter identischer Lauf, ID-Deduplikation, 304 mit offenen Bewertungen, Profiländerung, Refiner- und Exportwiederaufnahme |
-| Repository | Echte SQLite-Dateien, Inhaltsversionen, GUID-Identität, Schema-Ablehnung, Integrität und verwaiste Läufe |
-| Prozessmodell | Zweiter echter Prozess am selben Lock; kontrolliertes Beenden eigener Worker bei Stop/Timeout |
-| Parser | Anbieterneutrale RSS-/Atom-Fixtures, HTML-Layouts und CSS-Selektoren, RSS/Atom-Fallbacks, defekte Antworten, Trackingparameter und Zeitzonenunsicherheit |
-| Inferenz | Strenge Typen, unbekannte Felder, fremde/fehlende IDs, Authfehler und begrenzte Korrekturversuche |
-| Rendering | Titel-Escaping, Script-/Trackingentfernung, sichere Links, reproduzierbarer Snapshot |
-| SMTP | Akzeptiert, explizit abgelehnt und verlorene DATA-Antwort als unterschiedliche persistierte Zustände |
-| Wartung | Backup/Restore, manipuliertes Backup, historischer idempotenter Import, Schutz offener Arbeit und echte Kalendermonate |
-| Scheduler/Hermes | DST-Lücke und doppelte Uhrzeit, latest-only Catch-up, stille leere Ausgabe, Exit-20-Normalisierung und Dienstpfade mit Leerzeichen |
+| Pipeline | Full run, second identical run, ID deduplication, 304 with open evaluations, profile change, refiner and export resumption |
+| Repository | Real SQLite files, content versions, GUID identity, schema rejection, integrity, and orphaned runs |
+| Process model | Second real process on the same lock; controlled termination of own workers on stop/timeout |
+| Parser | Vendor-neutral RSS/Atom fixtures, HTML layouts and CSS selectors, RSS/Atom fallbacks, defective responses, tracking parameters, and timezone uncertainty |
+| Inference | Strict types, unknown fields, foreign/missing IDs, auth errors, and limited correction attempts |
+| Rendering | Title escaping, script/tracking removal, safe links, reproducible snapshot |
+| SMTP | Accepted, explicitly rejected, and lost DATA response as different persisted states |
+| Maintenance | Backup/restore, manipulated backup, historical idempotent import, protection of open work, and real calendar months |
+| Scheduler/Hermes | DST gap and duplicate clock time, latest-only catch-up, silent empty output, exit-20 normalization, and service paths with spaces |
 
-CI führt die Offline-Prüfungen auf der definierten Python-/OS-Matrix aus. Ein
-separater manueller Workflow baut und prüft PyInstaller-Bundles je Zielsystem.
-Zusätzlich werden private Pluginfehler, nicht aktivierte Plugins, Parseränderungen
-bei bedingten HTTP-Abfragen und unveränderte Artikelidentitäten geprüft. Frische
-Initialisierung hat keine aktiven Quellen und überschreibt keine lokalen Dateien.
+CI runs the offline checks on the defined Python/OS matrix. A
+separate manual workflow builds and tests PyInstaller bundles per target system.
+Additionally, private plugin errors, non-activated plugins, parser changes
+during conditional HTTP queries, and unchanged article identities are tested. Fresh
+initialization has no active sources and does not overwrite local files.
 
-Das Wheel wird in einer leeren Umgebung mit gelockten Runtime-Abhängigkeiten
-installiert und außerhalb des Checkout-Verzeichnisses geprüft. Wheel und Bundle
-führen zusätzlich vollständige HTML- und externe Pluginläufe gegen einen temporären
-Loopback-Testserver aus, ohne Internet, echten Modellaufruf oder Mailversand.
+The wheel is installed in an empty environment with locked runtime dependencies
+and tested outside the checkout directory. The wheel and bundle
+additionally perform complete HTML and external plugin runs against a temporary
+loopback test server, without internet, real model calls, or email sending.
 
-[Validierung](VALIDATION.md) trennt tatsächlich ausgeführte Live-Prüfungen von noch
-notwendigen Plattform-, SMTP-, Cron- und Modellqualitätsabnahmen. Die Genauigkeitsziele
-im Konzept sind ohne manuell gelabeltes Referenzset nicht als erreicht anzusehen.
+[Validation](VALIDATION.md) separates actually executed live checks from still
+necessary platform, SMTP, cron, and model quality acceptances. The accuracy goals
+in the concept are not to be considered achieved without a manually labeled reference set.
 
-## Manuell gelabeltes Qualitätsset
+## Manually labeled quality set
 
-`scripts/evaluate_reference.py` benötigt mindestens 100 echte, durch Menschen
-bewertete JSONL-Zeilen. Felder: `id`, `source_id`, `title`, `content`, `lang`,
-`relevant` (Boolean). IDs müssen eindeutig und Quellen in der Konfiguration bekannt
-sein. Automatische Altlabels sind keine unabhängige Ground Truth.
+`scripts/evaluate_reference.py` requires at least 100 real, human-evaluated JSONL lines. Fields: `id`, `source_id`, `title`, `content`, `lang`,
+`relevant` (Boolean). IDs must be unique and sources known in the configuration. Automatic alt-labels are not independent ground truth.
 
 ```sh
-uv run --locked python scripts/evaluate_reference.py --config config.toml --dataset /absoluter/pfad/reference.jsonl --output /absoluter/pfad/benchmark.json --repeats 3
+uv run --locked python scripts/evaluate_reference.py --config config.toml --dataset /absolute/path/reference.jsonl --output /absolute/path/benchmark.json --repeats 3
 ```
 
-Das Werkzeug misst Relevanzpräzision/Recall, Laufzeiten, p50/p95 nach Nearest Rank
-und erfasst Modellrevision, Plattform und Datensatzhash. Wenige Wiederholungen sind
-nur erste Orientierungswerte; für belastbare Quantile mehr Wiederholungen wählen.
-Story-Deduplikation, Kalt-/Warmlauf und parallele Hermes-Nutzung gesondert beurteilen.
+The tool measures relevance precision/recall, runtimes, p50/p95 using nearest rank
+and records model revision, platform, and dataset hash. Few repetitions are
+only initial orientation values; choose more repetitions for robust quantiles.
+Story deduplication, cold/warm start, and parallel Hermes usage should be assessed separately.

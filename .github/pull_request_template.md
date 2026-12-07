@@ -1,8 +1,7 @@
-## Änderung
+## Change
 
-Problem, gewünschtes Verhalten und konkretes Ergebnis beschreiben.
+Describe the problem, desired behavior, and concrete result.
 
-## Prüfung
+## Review
 
-Ausgeführte Checks und relevante Grenzen nennen; bei CLI-/Schemaänderungen
-Dokumentation und Vertrag mitführen. Keine Secrets oder privaten Nutzdaten beifügen.
+List executed checks and relevant limits; for CLI/schema changes, keep documentation and contract in sync. Do not include secrets or private user data.

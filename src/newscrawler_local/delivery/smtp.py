@@ -21,7 +21,7 @@ def send_delivery(repo: Repository, delivery: Record, deadline: Deadline) -> Non
     newsletter = repo.newsletter(delivery["newsletter_id"])
     if not newsletter or newsletter["status"] != "rendered":
         raise AppError(
-            "Newsletter ist noch nicht erfolgreich exportiert.", category="delivery", code=40
+            "Newsletter has not yet been successfully exported.", category="delivery", code=40
         )
     snapshot = json.loads(newsletter["snapshot_json"])
     message = EmailMessage(policy=SMTP)
@@ -34,7 +34,7 @@ def send_delivery(repo: Repository, delivery: Record, deadline: Deadline) -> Non
     message.add_alternative(html(snapshot), subtype="html")
     password = os.environ.get(settings.password_env, "")
     if settings.username and not password:
-        raise AppError("SMTP-Passwort fehlt.", category="configuration", code=2)
+        raise AppError("SMTP password missing.", category="configuration", code=2)
     connection: smtplib.SMTP | None = None
     data_started = False
     try:
@@ -77,9 +77,9 @@ def send_delivery(repo: Repository, delivery: Record, deadline: Deadline) -> Non
             "smtp_acceptance_unknown" if unknown else "smtp_failed",
         )
         raise AppError(
-            "SMTP-Annahme unklar; vor erneutem Versand klären."
+            "SMTP acceptance unclear; clarify before resending."
             if unknown
-            else "SMTP-Zustellung fehlgeschlagen.",
+            else "SMTP delivery failed.",
             category="delivery_unknown" if unknown else "delivery",
             code=40,
         ) from exc

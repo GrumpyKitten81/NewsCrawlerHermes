@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "newscrawler-local"
 version = "0.2.0"
-description = "Local news curation with Strata and an automation-friendly CLI."
+description = "Agent-first personal news curation with configurable inference and automation."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -40,7 +40,7 @@ dev = [
 packages = ["src/newscrawler_local"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/docs", "/README.md", "/README.de.md", "/examples", "/CHANGELOG.md", "/CONTRIBUTING.md", "/config.example.toml", "/profile.example.txt", "/pyproject.toml", "/uv.lock", "/LICENSE", "/SECURITY.md", "/scripts", "/packaging", "/integrations", "/.github/workflows"]
+include = ["/src", "/tests", "/docs", "/README.md", "/examples", "/CHANGELOG.md", "/CONTRIBUTING.md", "/config.example.toml", "/profile.example.txt", "/pyproject.toml", "/uv.lock", "/LICENSE", "/SECURITY.md", "/scripts", "/packaging", "/integrations", "/.github/workflows"]
 
 [tool.uv]
 required-version = ">=0.12.19,<0.14"

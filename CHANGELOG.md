@@ -2,67 +2,55 @@
 
 ## Unreleased
 
-- OpenRouter als explizites Cloud-Opt-in mit dedizierter Schlüsselquelle, strengem
-  HTTPS-Endpunkt, sichtbaren Guthaben-/API-Fehlern und Provider-Cacheidentität.
-  Gemeinsamer Verarbeitungskern bleibt erhalten; kein automatischer Cloud-Fallback.
-- Reproduzierbarer opt-in OpenRouter-Smoke-Test mit ausschließlich synthetischen
-  Daten, temporärer Datenbank und maximal 256 Ausgabetokens pro Anfrage.
+- English-only maintained documentation, CLI messages, configuration examples and
+  newsletter templates. Removed the separate German README and translated the
+  historical concept while retaining its original version in Git history.
+- Positioned the repository as an agent-first application: AI agents are the
+  intended operators and contributors, with people providing goals and approvals.
+- Regenerated the synthetic sample newsletter entirely in English and replaced
+  the opt-in starter feeds with English-language examples.
 
-- Hermes-Preflight schreibt JSON unabhängig von der Windows-Codepage in UTF-8
-  und erkennt den nativen CLI-Pfad unter Windows (`Scripts/*.exe`).
+- OpenRouter as an explicit cloud opt-in with a dedicated key source, strict HTTPS endpoint, visible balance/API errors, and provider cache identity. The shared processing core remains intact; no automatic cloud fallback.
+- Reproducible opt-in OpenRouter smoke test using exclusively synthetic data, a temporary database, and a maximum of 256 output tokens per request.
 
-- Windows-Exporte verwenden LF-Zeilenenden wie auf Linux/macOS; der synthetische
-  Beispiel-Newsletter ist damit plattformübergreifend bytegenau reproduzierbar.
-- Backend-Fehler bei HTTP 400/422 geben keine rohen Antworttexte mehr aus;
-  die begrenzte Analyse für Konfigurationshinweise bleibt erhalten.
-- Quelldistribution enthält auch die dokumentierten Beispiele und `README.de.md`.
+- Hermes preflight writes JSON in UTF-8 independently of the Windows codepage and detects the native CLI path on Windows (`Scripts/*.exe`).
 
-- Lokale Inferenz-Backends über Strata hinaus: optionale Authentifizierung
-  (`require_api_key = false` für Ollama/LM Studio), backend-neutrale
-  Health-Prüfung (`/health`, sonst `/v1/models`), handlungsweisende Fehler bei
-  abgelehnten `response_format`-/`reasoning_effort`-Parametern und Annahme
-  schema-gültiger `reasoning_content`-Antworten. RUNBOOK-Abschnitt
-  „Modell-Backends“ mit Smoke-Test-Anleitung; LM Studio und Ollama live validiert
-  (Ollama mit `max_batch_articles = 5` für 3B-Kleinmodelle; siehe VALIDATION).
-- Englischsprachiges README (`README.md`, deutsch erhalten in `README.de.md`)
-  und agent-erster Quickstart `docs/QUICKSTART.md` inkl. kopierbarem
-  Hermes-Prompt, Beispielbericht und manuellem Entwickler-Fallback.
-- Zero-Manual-Onboarding über Hermes: Agenten-Ablauf `docs/ONBOARDING.md`,
-  lesbarer Preflight `scripts/hermes_onboarding_check.py` (`--json`),
-  `render_hermes.py --name` für benannte, nicht überschreibende Wrapper.
-- Beispiel-Newsletter aus synthetischen Artikeln (`examples/sample_digest/`,
-  reproduzierbar über `scripts/generate_sample_digest.py`) und opt-in-Beispielfeeds
-  (`examples/sources.optin.toml`); Standardkonfiguration bleibt quellenleer.
+- Windows exports use LF line endings as on Linux/macOS; the synthetic sample newsletter is thus byte-exactly reproducible across platforms.
+- Backend errors for HTTP 400/422 no longer output raw response texts; the limited analysis for configuration hints remains intact.
+- Source distribution includes the documented examples and maintained README.
 
-- README auf Motivation, Newsletter und erweiterbare Quellen ausgerichtet; technische Anleitungen im Runbook gebündelt.
-- Anbieter-Defaults und anbieterspezifische Regeln entfernt; Quellen sind standardmäßig leer.
-- Generische HTML-Extraktion per CSS und ausdrücklich konfigurierte private Python-Parser.
-- Neutrale Quellenvorlagen, ignorierte lokale Pluginordner und Parserfingerprints für Cache-Invalidierung.
-- Individuelle Quellenentfernung entfernt keine Unterstützung für den jeweiligen Quellentyp.
-- Bestehende explizite Quellenlisten und lokale Daten bleiben erhalten; keine Datenbankmigration nötig.
-- Digest-Branding in HTML, Markdown und SMTP-Betreff klar als NewsCrawler Hermes
-  (lokal) gekennzeichnet, getrennt von der Azure-Version.
-- MIT-Lizenz, Paket-Lizenzmetadaten und GitHub-Issue-Meldeweg ergänzt.
-- Echte Feed-Fixtures im aktuellen Stand durch synthetische Daten ersetzt; Historie bleibt erhalten.
-- SQLite-Verbindungen bei Backup/Import und in Tests explizit geschlossen.
-- Benutzerpfade und Diensttests über Betriebssysteme hinweg konsistent behandelt.
-- CodeQL für öffentliche Repositories vorbereitet und Kompatibilität mit der von Dependabot verwendeten uv-Version hergestellt.
+- Local inference backends beyond Strata: optional authentication (`require_api_key = false` for Ollama/LM Studio), backend-neutral health check (`/health`, otherwise `/v1/models`), actionable errors for rejected `response_format`/`reasoning_effort` parameters, and acceptance of schema-valid `reasoning_content` responses. RUNBOOK section “Model Backends” with smoke test instructions; LM Studio and Ollama validated live (Ollama with `max_batch_articles = 5` for 3B small models; see VALIDATION).
+- English README (`README.md`) and agent-first quickstart `docs/QUICKSTART.md` including a copyable Hermes prompt, sample report, and manual developer fallback.
+- Zero-manual onboarding via Hermes: agent workflow `docs/ONBOARDING.md`, readable preflight `scripts/hermes_onboarding_check.py` (`--json`), `render_hermes.py --name` for named, non-overwriting wrappers.
+- Sample newsletter from synthetic articles (`examples/sample_digest/`, reproducible via `scripts/generate_sample_digest.py`) and opt-in sample feeds (`examples/sources.optin.toml`); standard configuration remains source-empty.
+
+- README focused on motivation, newsletters, and extensible sources; technical guides bundled in the Runbook.
+- Provider defaults and provider-specific rules removed; sources are empty by default.
+- Generic HTML extraction via CSS and explicitly configured private Python parsers.
+- Neutral source templates, ignored local plugin folders, and parser fingerprints for cache invalidation.
+- Individual source removal does not remove support for the respective source type.
+- Existing explicit source lists and local data remain intact; no database migration required.
+- Digest branding in HTML, Markdown, and SMTP subject clearly marked as NewsCrawler Hermes (local), separated from the Azure version.
+- MIT license, package license metadata, and GitHub issue reporting path added.
+- Real feed fixtures replaced with synthetic data at current state; history remains intact.
+- SQLite connections explicitly closed during backup/import and in tests.
+- User paths and service tests handled consistently across operating systems.
+- CodeQL prepared for public repositories and compatibility established with the uv version used by Dependabot.
 
 ## 0.2.0 – 2026-12-05
 
-- Lokale Verarbeitung der neun bisherigen Quellen mit individuell konfigurierbarem Profil.
-- Neutrale ausgelieferte Profilvorlage; persönliches Bestandsprofil ausschließlich lokal.
-- SQLite-Identitäten, Inhaltsversionen, Profile-/Modellcache und wiederaufnehmbare Läufe.
-- Authentifizierter Strata-Client mit Budgetierung und strengen JSON-/ID-Verträgen.
-- Persistente, sichere HTML-/Markdown-/JSON-Newsletter und optionale TLS-SMTP-Outbox.
-- CLI für Initialisierung, Diagnose, Verarbeitung, Wiederaufnahme, Status und Exporte.
-- Scheduler mit UTC-Slots, DST-Regeln, Catch-up und kontrolliertem Worker-Lebenszyklus.
-- Historischer SQLite-/Cosmos-JSONL-Import, Aufbewahrung sowie Backup/Restore.
-- Hermes-Skill/-Wrapper, Dienstgeneratoren und PyInstaller-Bundle samt Ressourcen.
-- Integrationstests für Wiederaufnahme, echte Prozesslocks, SMTP-Zustände und Wartung;
-  reale Feed-Fixtures und dokumentierte Live-Prüfungen.
+- Local processing of the nine previous sources with individually configurable profile.
+- Neutral delivered profile template; personal existing profile exclusively local.
+- SQLite identities, content versions, profile/model cache, and resumable runs.
+- Authenticated Strata client with budgeting and strict JSON/ID contracts.
+- Persistent, secure HTML/Markdown/JSON newsletters and optional TLS SMTP outbox.
+- CLI for initialization, diagnosis, processing, resumption, status, and exports.
+- Scheduler with UTC slots, DST rules, catch-up, and controlled worker lifecycle.
+- Historical SQLite/Cosmos JSONL import, retention, as well as backup/restore.
+- Hermes skill/wrapper, service generators, and PyInstaller bundle including resources.
+- Integration tests for resumption, real process locks, SMTP states, and maintenance; real feed fixtures and documented live checks.
 
 ## 0.1.0 – 2026-12-05
 
-- Initiales Python-Grundgerüst, Konfigurationsprüfung, CI und Projektdokumentation.
-- Originalkonzept unverändert unter `docs/concept/` eingeordnet.
+- Initial Python skeleton, configuration validation, CI and project documentation.
+- Original concept placed unchanged under `docs/concept/`.

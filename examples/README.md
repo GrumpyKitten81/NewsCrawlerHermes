@@ -1,13 +1,13 @@
-# Beispiele (opt-in)
+# Examples (opt-in)
 
-Nichts hier ist vorkonfiguriert oder wird automatisch aktiv.
+Nothing here is preconfigured or automatically activated.
 
-- `sources.optin.toml` — vollständige Konfiguration mit drei bekannten,
-  öffentlichen RSS-/Atom-Beispielfeed fremder Anbieter (nur als Einstieg und
-  Link; Anbieterrechte vor Dauerbetrieb prüfen). Übernehmen = selbst entscheiden.
-- `sample_digest/` — Beispiel-Newsletter aus ausdrücklich synthetischen,
-  erfundenen Artikeln (Links auf `example.org`) als HTML, Markdown und JSON.
-  Reproduzierbar mit `uv run --locked python scripts/generate_sample_digest.py`;
-  ein Test hält die kommitierten Dateien byte-genau synchron.
+- `sources.optin.toml` — complete configuration with three known,
+  public RSS/Atom example feeds from third-party providers (only as an entry point and
+  link; check provider rights before continuous operation). Adoption = decide for yourself.
+- `sample_digest/` — sample newsletter from explicitly synthetic,
+  invented articles (links to `example.org`) as HTML, Markdown, and JSON.
+  Reproducible with `uv run --locked python scripts/generate_sample_digest.py`;
+  a test keeps the committed files byte-exact in sync.
 
-Anleitung und Abgrenzung: [docs/SAMPLE.md](../docs/SAMPLE.md).
+Instructions and distinction: [docs/SAMPLE.md](../docs/SAMPLE.md).

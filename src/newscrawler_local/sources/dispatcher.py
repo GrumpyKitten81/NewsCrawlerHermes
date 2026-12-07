@@ -70,7 +70,7 @@ class PreparedSource:
         except (Exception, SystemExit) as exc:
             # Plugin exception messages may contain private options, URLs or content.
             raise AppError(
-                "Privater Parser konnte nicht geladen werden oder liefert ungültige Artikel.",
+                "Private parser could not be loaded or returns invalid articles.",
                 category="source_plugin",
             ) from exc
 
@@ -87,7 +87,7 @@ def prepare(source: SourceConfig, directory: Path) -> PreparedSource:
             code = path.read_bytes()
         except (OSError, ValueError, RuntimeError) as exc:
             raise AppError(
-                f"Quelle {source.id}: Konfigurierter privater Parser fehlt oder ist nicht lesbar.",
+                f"Source {source.id}: Configured private parser is missing or not readable.",
                 category="configuration",
                 code=2,
             ) from exc

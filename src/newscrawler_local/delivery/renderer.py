@@ -59,9 +59,9 @@ def html(snapshot: Record) -> str:
 
 def markdown(snapshot: Record) -> str:
     lines = [
-        "# Lokaler News-Digest (NewsCrawler Hermes)",
+        "# News digest (NewsCrawler Hermes)",
         "",
-        str(snapshot["created_at"]) + " · nicht die Azure-Version",
+        str(snapshot["created_at"]) + " · NewsCrawler Hermes",
         "",
     ]
     for item in snapshot["items"]:
@@ -78,13 +78,13 @@ def markdown(snapshot: Record) -> str:
             ]
         )
     for item in snapshot.get("diagnostics", []):
-        lines.append("- Diagnose: " + plain_text(item["title"]) + " (" + item["status"] + ")")
+        lines.append("- Diagnostics: " + plain_text(item["title"]) + " (" + item["status"] + ")")
     return "\n".join(lines)
 
 
 def render(snapshot: Record, directory: Path, formats: list[str]) -> dict[str, str]:
     if not re.fullmatch(r"newsletter-[a-f0-9]{32}", snapshot["id"]):
-        raise AppError("Ungültige Newsletter-ID.", category="export")
+        raise AppError("Invalid newsletter ID.", category="export")
     destination = directory / snapshot["id"]
     outputs: dict[str, tuple[str, Callable[[], str]]] = {
         "html": ("html", lambda: html(snapshot)),

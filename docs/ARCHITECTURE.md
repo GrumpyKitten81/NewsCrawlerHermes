@@ -1,118 +1,117 @@
-# Architektur
+# Architecture
 
-Ein installierbares Python-Paket im `src`-Layout, ein gemeinsamer Verarbeitungskern,
-SQLite und eine maschinenlesbare CLI. Strata und Hermes bleiben extern verwaltet.
-Der lokale Standardpfad benötigt keine Azure-, OpenAI- oder Google-Translate-SDKs.
-Die Root-Struktur ist in [ADR 0001](adr/0001-python-package-at-repository-root.md) begründet.
+An installable Python package in the `src` layout, a common processing core,
+SQLite and a machine-readable CLI. Strata and Hermes remain externally managed.
+The local standard path does not require Azure, OpenAI or Google Translate SDKs.
+The root structure is justified in [ADR 0001](adr/0001-python-package-at-repository-root.md).
 
-| Modul | Verantwortung |
+| Module | Responsibility |
 | --- | --- |
-| `cli.py`, `settings.py`, `paths.py` | Bootstrap, TOML/Pydantic, explizite Überschreibungen und absolute lokale Pfade |
-| `models.py`, `repository.py`, `migrations/` | Reine Verträge, SQLite-Transaktionen, Schema-ID/-Version/-Prüfsumme |
-| `sources/` | Generischer Dispatcher, begrenzter HTTP-Transport, RSS-/Atom-/HTML-Parser und private Plugins |
-| `inference/`, `evaluation.py`, `refinement.py` | Ein Strata-Client, strenge JSON-Verträge, Profil-/Promptfingerprint und Kuratierung |
-| `pipeline.py` | Gemeinsamer restartfähiger Anwendungsfall |
-| `delivery/`, `templates/` | Snapshot-Rendering, atomare Exporte, persistierte SMTP-Outbox |
-| `runtime/` | OS-Locks, Gesamtdeadline, Scheduler, kontrollierte Worker-Prozesse und Diagnose |
-| `maintenance.py` | Backup/Restore, Aufbewahrung und historischer Import |
+| `cli.py`, `settings.py`, `paths.py` | Bootstrap, TOML/Pydantic, explicit overrides and absolute local paths |
+| `models.py`, `repository.py`, `migrations/` | Pure contracts, SQLite transactions, schema ID/-version/-checksum |
+| `sources/` | Generic dispatcher, limited HTTP transport, RSS/Atom/HTML parsers and private plugins |
+| `inference/`, `evaluation.py`, `refinement.py` | One Strata client, strict JSON contracts, profile/prompt fingerprint and curation |
+| `pipeline.py` | Common resumable use case |
+| `delivery/`, `templates/` | Snapshot rendering, atomic exports, persisted SMTP outbox |
+| `runtime/` | OS locks, overall deadline, scheduler, controlled worker processes and diagnostics |
+| `maintenance.py` | Backup/restore, retention and historical import |
 
-## Verarbeitung und Wiederaufnahme
+## Processing and Resumption
 
-Unter dem exklusiven Verarbeitungslock: verwaiste Lauf-/Zustellzustände übernehmen,
-überfällige Wartung ausführen, ausstehende Exporte/Zustellung bearbeiten, Quellen
-abrufen und Daten vor Inferenz speichern. Anschließend offene Inhaltsversionen
-bewerten, relevante Kandidaten kuratieren, Newsletter samt Mitgliedschaft und
-Zustellaufträgen transaktional sichern und Dateien atomar exportieren.
+Under the exclusive processing lock: take over orphaned run/delivery states,
+perform overdue maintenance, process pending exports/deliveries, fetch sources
+and store data before inference. Then evaluate open content versions,
+curate relevant candidates, transactionally save newsletters including membership and
+delivery orders, and export files atomically.
 
-HTTP-Validatoren werden erst nach erfolgreichem Parsing und Speicherung aktualisiert.
-Eine 304-Antwort verhindert keine Bearbeitung bereits offener Bewertungen.
-Keine SQLite-Transaktion wird über einen Netzwerkaufruf gehalten. WAL, Foreign Keys,
-Busy-Timeout und kurze Transaktionen sind aktiv. Unbekannte Schemas oder veränderte
-Migrationsprüfsummen werden abgewiesen. Vor zukünftigen Schema-Upgrades ist ein
-Backup und eine neue Migration erforderlich; keine automatische Down-Migration.
+HTTP validators are updated only after successful parsing and storage.
+A 304 response does not prevent editing of already open evaluations.
+No SQLite transaction is held across a network call. WAL, Foreign Keys,
+Busy-Timeout and short transactions are active. Unknown schemas or changed
+migration checksums are rejected. Before future schema upgrades, a
+backup and a new migration are required; no automatic down-migration.
 
-Artikelidentität und Inhaltsversionen sind getrennt. Stabile Quellen-GUIDs werden
-bevorzugt; kanonische URLs entfernen nur bekannte Trackingparameter. Quellenherkunft
-bleibt erhalten. Exakt gleiche Titel-/Teaser-/Sprachkombinationen werden vor der
-Inferenz auch über verschiedene URLs und Quellen zusammengeführt. Bereits in einem Newsletter enthaltene Artikel werden auch nach
-Inhalts-/Profiländerung nicht automatisch erneut ausgegeben. Nicht ausgewählte
-Kandidaten erhalten einen Kuratierungsnachweis; technische Fehler bleiben offen.
-Historische Importe bleiben von automatischer Bewertung und Zustellung ausgeschlossen.
+Article identity and content versions are separate. Stable source GUIDs are
+preferred; canonical URLs remove only known tracking parameters. Source origin
+is preserved. Exactly identical title/teaser/language combinations are merged
+across different URLs and sources before inference as well. Articles already contained in a newsletter are not automatically
+reissued even after content/profile changes. Unselected
+candidates receive a curation record; technical errors remain open.
+Historical imports remain excluded from automatic evaluation and delivery.
 
-Der Evaluationscache enthält Profil, alle Quellenregeln, Promptversion, Endpoint,
-Modellkennung, explizite `model_revision` und JSON-Modus. Änderungen an Gewichten
-oder Laufzeit unter derselben Kennung durch eine neue `model_revision` in TOML
-kennzeichnen; die App erfindet keinen automatisch ermittelten Gewichtefingerprint.
-Profilinhalte und Schlüssel gelangen nicht ins normale Log.
+The evaluation cache contains profile, all source rules, prompt version, endpoint,
+model identifier, explicit `model_revision` and JSON mode. Changes to weights
+or runtime under the same identifier are marked by a new `model_revision` in TOML;
+the app does not invent an automatically determined weight fingerprint.
+Profile contents and keys do not end up in the normal log.
 
-## Fehler- und Sicherheitsmodell
+## Error and Security Model
 
-Bewertung: `pending`, `relevant`, `irrelevant`, `error`. Lauf: `running`, `succeeded`,
+Evaluation: `pending`, `relevant`, `irrelevant`, `error`. Run: `running`, `succeeded`,
 `partial`, `failed`, `interrupted`. Newsletter: `ready`, `rendered`, `error`.
 SMTP: `pending`, `sending`, `sent`, `failed`, `unknown`.
 
-Lokale Inferenz bleibt der Standard. `provider="openrouter"` benötigt zusätzlich
-`allow_cloud=true`, den fest begrenzten HTTPS-Endpunkt und einen dedizierten
-Schlüssel. Derselbe API-Adapter und dieselbe Pipeline verarbeiten beide Pfade.
-Es gibt keinen automatischen Wechsel zwischen lokaler Inferenz und Cloud.
-Große UUIDs werden im Modellaufruf auf kurze temporäre IDs abgebildet und nach
-strenger Prüfung zurückübersetzt. `reasoning_effort` wird nur bei expliziter
-Konfiguration gesendet; die Beispielkonfiguration nutzt das lokal geprüfte `none`.
-Ein absichtlich ausgewähltes dotenv-File wird ausschließlich nach dem benannten
-Schlüssel durchsucht, ohne Shell-Ausführung oder Variablenexpansion. Es gibt keinen
-Cloud-Fallback. Modellantworten müssen Typen, Felder und die erwartete ID-Menge
-bestehen. Quellenlimits werden zusätzlich deterministisch erzwungen. Große
-Kandidatenmengen werden budgetiert und mehrstufig kuratiert.
+Local inference remains the default. `provider="openrouter"` additionally requires
+`allow_cloud=true`, the strictly limited HTTPS endpoint and a dedicated
+key. The same API adapter and the same pipeline handle both paths.
+There is no automatic switching between local inference and cloud.
+Large UUIDs are mapped to short temporary IDs in the model call and translated back after
+strict validation. `reasoning_effort` is sent only with explicit
+configuration; the sample configuration uses the locally verified `none`.
+An intentionally selected dotenv file is searched exclusively for the named
+key, without shell execution or variable expansion. There is no
+cloud fallback. Model responses must pass type, field and expected ID set
+validation. Source limits are additionally enforced deterministically. Large
+candidate sets are budgeted and curated in multiple stages.
 
-HTML nutzt Jinja2-Autoescaping und `nh3`, ohne Bilder oder aktive Inhalte. Artikel-URLs
-müssen HTTP(S) sein. Markdown wird aus bereinigtem Text erzeugt. Atomare Exporte
-stammen ausschließlich aus dem persistenten Snapshot, nicht aus einer neuen Inferenz.
+HTML uses Jinja2 autoescaping and `nh3`, without images or active content. Article URLs
+must be HTTP(S). Markdown is generated from cleaned text. Atomic exports
+come exclusively from the persistent snapshot, not from a new inference.
 
-## Service und Hermes
+## Service and Hermes
 
-Der Service besitzt ein eigenes Scheduler-Lock und startet je Zeitfenster die CLI
-als kontrollierten Worker. Dieser nutzt denselben Kern und dasselbe Verarbeitungslock.
-Nach Stop/Timeout wird ausschließlich der eigene Worker beendet und eingesammelt.
-Persistierte Zustände erlauben Wiederaufnahme nach einem harten Abbruch.
+The service has its own scheduler lock and starts the CLI as a controlled worker per time window. This uses the same core and the same processing lock.
+After stop/timeout, only its own worker is terminated and collected.
+Persisted states allow resumption after a hard abort.
 
-Zeitfenster verwenden UTC-Identitäten; Tageszeiten werden in der konfigurierten
-IANA-Zeitzone berechnet. Nicht existierende DST-Zeiten entfallen, doppelte lokale
-Zeiten laufen nur in ihrer ersten Ausprägung. Nach Ausfall wird höchstens der
-jüngste verpasste Termin nachgeholt. Der erste Service-Start setzt einen Cursor;
-`run_on_start=false` erzeugt dann keinen zusätzlichen Lauf.
+Time windows use UTC identities; times of day are calculated in the configured
+IANA time zone. Non-existent DST times are omitted, duplicate local
+times run only in their first occurrence. After a failure, at most the
+most recent missed appointment is caught up. The first service start sets a cursor;
+`run_on_start=false` then does not generate an additional run.
 
-Im Hermes-Modus läuft kein App-Scheduler. Ein eigenständiger Standardbibliotheks-Wrapper
-überprüft JSON und Exit-Code, bleibt ohne Digest still und normalisiert Exit 20.
-Hermes übernimmt Berichterstattung, nicht die fachliche Neubewertung.
+In Hermes mode, no app scheduler runs. A standalone standard library wrapper
+checks JSON and exit code, stays silent without digest and normalizes exit 20.
+Hermes handles reporting, not the substantive re-evaluation.
 
-## Quellentypen und private Konfiguration
+## Source Types and Private Configuration
 
-Quellen sind standardmäßig leer. `config.toml` enthält die konkrete Auswahl;
-`source_plugins/` neben der Konfiguration enthält ausdrücklich benannte private
-Python-Parser. Beide bleiben außerhalb der Paketressourcen und von Git ignoriert.
-Neutrale Vorlagen liegen als Paketressourcen vor und werden von `init` ohne
-Überschreiben vorhandener Dateien nach `source_templates/` kopiert.
+Sources are empty by default. `config.toml` contains the concrete selection;
+`source_plugins/`, in addition to configuration, explicitly contains named private
+Python parsers. Both remain outside package resources and are ignored by Git.
+Neutral templates are provided as package resources and are copied to `source_templates/` by `init` without
+overwriting existing files.
 
-Der Dispatcher verarbeitet `rss`, `html` und `plugin`; die Pipeline enthält keine
-Anbieterverzweigungen. HTML nutzt konfigurierbare CSS-Selektoren. Private Parser
-implementieren `parse(content: bytes, source: SourceConfig, limit: int) -> list[Article]`.
-Sie erhalten die Antwortbytes des gemeinsamen HTTP-Transports und sind vertrauenswürdiger
-lokaler Code, keine Sandbox. Nur ausgewählte aktivierte Plugins werden ausgeführt;
-`doctor` prüft Lesbarkeit/Fingerprint, ohne sie zu importieren.
+The dispatcher processes `rss`, `html` and `plugin`; the pipeline contains no
+provider branching. HTML uses configurable CSS selectors. Private parsers
+implement `parse(content: bytes, source: SourceConfig, limit: int) -> list[Article]`.
+They receive the response bytes of the shared HTTP transport and are trusted
+local code, not a sandbox. Only selected activated plugins are executed;
+`doctor` checks readability/fingerprint without importing them.
 
-Quellenkonfiguration und exakte Plugin-Bytes gehen in den Parserfingerprint ein.
-Geänderte Parser invalidieren HTTP-Validatoren und den Bewertungsfingerprint;
-Inhaltsidentität, bereits ausgegebene Artikel und Datenbankhistorie bleiben erhalten.
-Für den übergreifenden Bewertungsfingerprint werden auch aktivierte, nicht ausgewählte
-Plugins gelesen, aber nicht ausgeführt. Fehlende nicht ausgewählte Plugins blockieren
-einen gezielten Lauf nicht. Selektoren und Plugin-Code sind nie Bestandteil normaler
-Fehlermeldungen. Details: [Quellen und Plugins](SOURCES.md).
+Source configuration and exact plugin bytes are included in the parser fingerprint.
+Modified parsers invalidate HTTP validators and the evaluation fingerprint;
+content identity, already published articles and database history remain preserved.
+For the overarching evaluation fingerprint, activated but unselected
+plugins are also read, but not executed. Missing unselected plugins do not block
+a targeted run. Selectors and plugin code are never part of normal
+error messages. Details: [Sources and Plugins](SOURCES.md).
 
-## Explizite OpenRouter-Inferenz
+## Explicit OpenRouter inference
 
-Der Provider ist Teil des Bewertungsfingerprints. OpenRouter verwendet ein explizites
-Modell, strenge Parameterunterstützung, deaktivierte Anbieterfallbacks und die
-Datenrichtlinie `data_collection="deny"`. API-Fehler, fehlende Modelle und
-Guthabenprobleme werden sichtbar; technische Fehler bleiben wiederaufnehmbar.
-Datentransfer, Kosten und der opt-in Live-Test sind im [Runbook](RUNBOOK.md) beschrieben.
-Andere Cloud-Endpunkte und CLI-Inferenzadapter sind nicht implementiert.
+The provider is part of the evaluation fingerprint. OpenRouter uses an explicit
+model, strict parameter support, disabled provider fallbacks and the
+data policy `data_collection="deny"`. API errors, missing models and
+credit issues are made visible; technical errors remain resumable.
+Data transfer, costs and the opt-in live test are described in the [Runbook](RUNBOOK.md).
+Other cloud endpoints and CLI inference adapters are not implemented.

@@ -80,7 +80,7 @@ def test_unsupported_reasoning_effort_gets_actionable_hint():
     finally:
         client.close()
     message = str(error.value)
-    assert error.value.code == 2 and "reasoning_effort entfernen" in message
+    assert error.value.code == 2 and "Remove reasoning_effort" in message
 
 
 def test_ollama_style_model_list_is_accepted():
