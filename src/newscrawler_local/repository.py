@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 import uuid
 from collections.abc import Sequence
 from importlib.resources import files
@@ -15,13 +16,23 @@ from newscrawler_local.models import AppError, Article, Record, RunResult, finge
 from newscrawler_local.sources.registry import SourceConfig
 
 APPLICATION_ID = 0x4E43524C
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+
+MIGRATION_FILES = {1: "001_initial.sql", 2: "002_run_trace.sql"}
 
 
 def migration_sql() -> str:
     return (
         files("newscrawler_local.migrations")
-        .joinpath("001_initial.sql")
+        .joinpath(MIGRATION_FILES[1])
+        .read_text(encoding="utf-8")
+    )
+
+
+def migration_sql_for(version: int) -> str:
+    return (
+        files("newscrawler_local.migrations")
+        .joinpath(MIGRATION_FILES[version])
         .read_text(encoding="utf-8")
     )
 
@@ -40,18 +51,26 @@ class Repository:
                 raise AppError(
                     "Unknown database; no NewsCrawler schema.", category="database", code=2
                 )
-            if self.db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+            current_version = self.db.execute("PRAGMA user_version").fetchone()[0]
+            if current_version == 1 and not readonly:
+                self._apply_upgrade(1)
+                current_version = 2
+            if current_version != SCHEMA_VERSION:
                 raise AppError(
-                    "Unsupported schema version; check upgrade/restore.",
+                    "Unsupported schema version; run a writable command (for example "
+                    "\"newscrawler-local cleanup --dry-run\") to apply the schema update.",
                     category="database",
                     code=2,
                 )
-            expected = hashlib.sha256(migration_sql().encode()).hexdigest()
-            row = self.db.execute(
-                "SELECT checksum FROM schema_migrations WHERE version=1"
-            ).fetchone()
-            if row is None or row[0] != expected:
-                raise AppError("Schema checksum does not match.", category="database", code=2)
+            for version in (1, 2):
+                expected = hashlib.sha256(migration_sql_for(version).encode()).hexdigest()
+                row = self.db.execute(
+                    "SELECT checksum FROM schema_migrations WHERE version=?", (version,)
+                ).fetchone()
+                if row is None or row[0] != expected:
+                    raise AppError(
+                        "Schema checksum does not match.", category="database", code=2
+                    )
             self.db.execute("PRAGMA foreign_keys=ON")
             self.db.execute("PRAGMA busy_timeout=5000")
             if not readonly:
@@ -60,6 +79,34 @@ class Repository:
         except BaseException:
             self.db.close()
             raise
+
+    @staticmethod
+    def upgrade_if_needed(path: Path) -> None:
+        if not path.exists():
+            return
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("BEGIN IMMEDIATE")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version == 1:
+                sql = migration_sql_for(2)
+                db.executescript(f"BEGIN IMMEDIATE;\n{sql}")
+                db.execute(
+                    "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES(?,?,?)",
+                    (2, utcnow(), hashlib.sha256(sql.encode()).hexdigest()),
+                )
+                db.execute("PRAGMA user_version=2")
+            db.commit()
+
+    def _apply_upgrade(self, from_version: int) -> None:
+        sql = migration_sql_for(from_version + 1)
+        checksum = hashlib.sha256(sql.encode()).hexdigest()
+        with self.db:
+            self.db.executescript(f"BEGIN IMMEDIATE;\n{sql}")
+            self.db.execute(
+                "INSERT INTO schema_migrations(version,applied_at,checksum) VALUES(?,?,?)",
+                (from_version + 1, utcnow(), checksum),
+            )
+            self.db.execute(f"PRAGMA user_version={from_version + 1}")
 
     @staticmethod
     def initialize(path: Path) -> None:
@@ -72,14 +119,20 @@ class Repository:
             pass
         path.chmod(0o600)
         db = sqlite3.connect(path)
-        sql = migration_sql()
-        checksum = hashlib.sha256(sql.encode()).hexdigest()
+        sql = migration_sql() + migration_sql_for(2)
+        checksums = {
+            version: hashlib.sha256(migration_sql_for(version).encode()).hexdigest()
+            for version in (1, 2)
+        }
         try:
             db.executescript(
                 f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA application_id={APPLICATION_ID};\n"
-                "PRAGMA user_version=1;"
+                f"PRAGMA user_version={SCHEMA_VERSION};"
             )
-            db.execute("INSERT INTO schema_migrations VALUES(1,?,?)", (utcnow(), checksum))
+            for version, checksum in checksums.items():
+                db.execute(
+                    "INSERT INTO schema_migrations VALUES(?,?,?)", (version, utcnow(), checksum)
+                )
             db.commit()
         except BaseException:
             db.rollback()
@@ -194,7 +247,9 @@ class Repository:
                     (headers.get("etag"), headers.get("last-modified"), utcnow(), source_id),
                 )
 
-    def ingest(self, article: Article, *, historical: bool = False) -> tuple[str, bool]:
+    def ingest(
+        self, article: Article, *, historical: bool = False
+    ) -> tuple[str, str, bool, str, str | None]:
         fallback_key = fingerprint([article.source_id, " ".join(article.title.casefold().split())])
         canonical_key = (
             article.url if article.identity_kind == "url" else "fallback:" + fallback_key
@@ -208,14 +263,27 @@ class Repository:
             ),
             (article.source_id, identity),
         )
+        match = "known" if existing else None
+        representative: str | None = None
         if existing is None:
             existing = self.one("SELECT * FROM articles WHERE canonical_key=?", (canonical_key,))
+            if existing:
+                match = "known"
+        matched_by_content = False
         if existing is None and article.content:
             existing = self.one(
                 "SELECT a.* FROM article_versions v JOIN articles a ON a.id=v.article_id "
                 "WHERE v.content_hash=? ORDER BY a.first_seen,a.id LIMIT 1",
                 (content_hash,),
             )
+            if existing:
+                matched_by_content, representative = True, str(existing["id"])
+        if existing is None:
+            match = "new"
+        elif matched_by_content:
+            match = "duplicate"
+        else:
+            match, representative = "known", None
         article_id = str(existing["id"]) if existing else "article-" + uuid.uuid4().hex
         version_id = fingerprint([article_id, content_hash])
         stored = self.one("SELECT snapshot_json FROM article_versions WHERE id=?", (version_id,))
@@ -272,7 +340,13 @@ class Repository:
                     "UPDATE articles SET current_version=?,source_id=? WHERE id=?",
                     (version_id, display_source, article_id),
                 )
-        return article_id, new and not bool(existing and existing["purged"])
+        return (
+            article_id,
+            version_id,
+            new and not bool(existing and existing["purged"]),
+            match,
+            representative,
+        )
 
     def ensure_evaluations(self, cache_key: str, source_ids: list[str], limit: int) -> list[Record]:
         if not source_ids:
@@ -313,6 +387,137 @@ class Repository:
                     ),
                     (status, error, utcnow(), version, cache_key),
                 )
+
+    def trace(
+        self,
+        run_id: str,
+        article_id: str,
+        source_id: str,
+        stage: str,
+        outcome: str,
+        *,
+        version_id: str | None = None,
+        reason: str | None = None,
+        detail: Record | None = None,
+    ) -> None:
+        with self.db:
+            self.db.execute(
+                "INSERT OR REPLACE INTO run_trace VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    run_id,
+                    article_id,
+                    version_id,
+                    source_id,
+                    stage,
+                    outcome,
+                    reason,
+                    json.dumps(detail) if detail is not None else None,
+                    utcnow(),
+                ),
+            )
+
+    def finalize_trace(self, run_id: str, cache_key: str) -> None:
+        """Derive exactly one run-scoped terminal state per fetched article.
+
+        Every branch is machine-verifiable from stored rows; model-provided
+        reasons do not exist and are never invented.
+        """
+        with self.db:
+            self.db.execute(
+                (
+                    "INSERT OR REPLACE INTO run_trace"
+                    "(run_id,article_id,version_id,source_id,stage,outcome,reason,detail_"
+                    "json,created_at) "
+                    "SELECT f.run_id,f.article_id,f.version_id,f.source_id,'terminal', "
+                    "CASE "
+                    "WHEN c.outcome IS NOT NULL THEN c.outcome "
+                    "WHEN s.outcome IS NOT NULL THEN s.outcome "
+                    "WHEN cur.kept=1 THEN 'previously_selected' "
+                    "WHEN cur.kept=0 THEN 'previously_excluded' "
+                    "WHEN i.article_id IS NOT NULL THEN 'already_issued' "
+                    "WHEN e.status='irrelevant' THEN 'cached_irrelevant' "
+                    "WHEN e.status='relevant' THEN 'cached_relevant' "
+                    "WHEN e.status='error' THEN 'cached_error' "
+                    "ELSE 'pending_next_run' END, "
+                    "COALESCE(s.reason,c.reason,NULL), "
+                    "JSON_OBJECT('screening',COALESCE(s.outcome,'none'),'curation',COALESCE("
+                    "c.outcome,'none')), datetime('now') "
+                    "FROM run_trace f "
+                    "LEFT JOIN run_trace c ON c.run_id=f.run_id AND c.article_id=f.article_"
+                    "id AND c.stage='curation' "
+                    "LEFT JOIN run_trace s ON s.run_id=f.run_id AND s.article_id=f.article_"
+                    "id AND s.stage='screening' "
+                    "LEFT JOIN curations cur ON cur.version_id=f.version_id AND cur.cache_k"
+                    "ey=? "
+                    "LEFT JOIN evaluations e ON e.version_id=f.version_id AND e.cache_key=? "
+                    "LEFT JOIN (SELECT article_id FROM newsletter_items UNION SELECT subs"
+                    "tr(key,8) FROM runtime_state WHERE key LIKE 'issued:%') i "
+                    "ON i.article_id=f.article_id "
+                    "WHERE f.stage='fetch' AND f.run_id=?"
+                ),
+                (cache_key, cache_key, run_id),
+            )
+
+    def trace_counts(self, run_id: str) -> Record:
+        rows = self.rows(
+            "SELECT outcome,count(*) AS count FROM run_trace WHERE run_id=? AND "
+            "stage='terminal' GROUP BY outcome ORDER BY count DESC",
+            (run_id,),
+        )
+        return {row["outcome"]: row["count"] for row in rows}
+
+    def trace_rows(self, run_id: str) -> list[Record]:
+        return self.rows(
+            "SELECT t.*,a.canonical_key,rs.original_url FROM run_trace t "
+            "JOIN articles a ON a.id=t.article_id "
+            "LEFT JOIN article_sources rs ON rs.article_id=t.article_id "
+            "WHERE t.run_id=? ORDER BY t.source_id,t.stage,t.article_id",
+            (run_id,),
+        )
+
+    def article_disposition(self, ref: str) -> Record | None:
+        article = self.one(
+            "SELECT * FROM articles WHERE id=? OR canonical_key=?", (ref, ref)
+        ) or self.one(
+            "SELECT a.* FROM article_sources s JOIN articles a ON a.id=s.article_id "
+            "WHERE s.original_url=? ORDER BY a.first_seen,a.id LIMIT 1",
+            (ref,),
+        )
+        if not article:
+            return None
+        article_id = str(article["id"])
+        return {
+            "article": {
+                k: article[k]
+                for k in ("id", "canonical_key", "source_id", "first_seen", "last_seen")
+            },
+            "runs": self.rows(
+                "SELECT t.run_id,t.stage,t.outcome,t.reason,t.detail_json,t.created_at,"
+                "r.status AS run_status FROM run_trace t JOIN runs r ON r.id=t.run_id "
+                "WHERE t.article_id=? ORDER BY r.started_at DESC,t.stage",
+                (article_id,),
+            ),
+            "evaluations": self.rows(
+                "SELECT version_id,cache_key,status,error,attempts,updated_at FROM "
+                "evaluations WHERE version_id IN "
+                "(SELECT id FROM article_versions WHERE article_id=?) "
+                "ORDER BY updated_at DESC",
+                (article_id,),
+            ),
+            "curations": self.rows(
+                "SELECT version_id,cache_key,kept,newsletter_id FROM curations WHERE "
+                "version_id IN (SELECT id FROM article_versions WHERE article_id=?)",
+                (article_id,),
+            ),
+            "newsletters": self.rows(
+                "SELECT newsletter_id,rank FROM newsletter_items WHERE article_id=?",
+                (article_id,),
+            ),
+            "issued": self.one(
+                "SELECT updated_at FROM runtime_state WHERE key=?", ("issued:" + article_id,)
+            )
+            is not None,
+        }
 
     def candidates(self, cache_key: str, source_ids: list[str], limit: int) -> list[Record]:
         if not source_ids:

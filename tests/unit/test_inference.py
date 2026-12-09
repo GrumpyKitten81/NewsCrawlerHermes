@@ -114,7 +114,9 @@ def test_multistage_refinement_still_runs_global_source_limit(app, server):
     ]
     client = StrataClient(settings.inference, "test-key", Deadline(30), httpx.MockTransport(server))
     try:
-        kept = refine(client, rows, "Reader likes robotics and software.", 3)
+        kept, outcomes = refine(client, rows, "Reader likes robotics and software.", 3)
+        seen = {o["article_id"] for o in outcomes} | set(kept)
+        assert seen == {str(i) for i in range(12)}
     finally:
         client.close()
     assert len(kept) == 3 and len(server.calls) > 1

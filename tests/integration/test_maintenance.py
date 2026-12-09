@@ -129,7 +129,7 @@ def test_legacy_exact_duplicate_remains_historical_with_valid_current_version(ap
     )
     with Repository(settings.data_path(config) / "newscrawler.sqlite3") as repo:
         import_legacy(repo, source, dry_run=False, jsonl=True)
-        article_id, new = repo.ingest(
+        article_id, _version, new, _match, _rep = repo.ingest(
             Article(
                 source_id="test",
                 title="Same",

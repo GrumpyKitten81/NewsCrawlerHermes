@@ -78,8 +78,23 @@ def crawl(
             new = 0
             for article in articles:
                 deadline.remaining()
-                _, changed = repo.ingest(article)
+                article_id, version_id, changed, match, representative = repo.ingest(article)
                 new += int(changed)
+                repo.trace(
+                    run_id,
+                    article_id,
+                    source.id,
+                    "fetch",
+                    "fetched_new"
+                    if match == "new"
+                    else "exact_duplicate"
+                    if match == "duplicate"
+                    else "updated_known"
+                    if changed
+                    else "known_unchanged",
+                    version_id=version_id,
+                    detail={"representative_article_id": representative} if representative else None,
+                )
             # Commit validators only after a response has been successfully parsed and stored.
             repo.source_result(run_id, source.id, len(articles), None, response_headers)
             return len(articles), new
@@ -156,6 +171,7 @@ def run_pipeline(
         strata: StrataClient | None = None
         smtp_enabled = settings.smtp.enabled and delivery != "none"
         exported_ids: list[str] = []
+        cache_key: str | None = None
         try:
             errors, exports = flush(
                 repo,
@@ -246,12 +262,30 @@ def run_pipeline(
                                     cache_key,
                                     "relevant" if relevant else "irrelevant",
                                 )
+                                repo.trace(
+                                    run_id,
+                                    str(row["article_id"]),
+                                    source.id,
+                                    "screening",
+                                    "relevant" if relevant else "irrelevant",
+                                    version_id=str(row["version_id"]),
+                                )
                                 result.counts.evaluated += 1
                                 result.counts.relevant += int(relevant)
                         except AppError as exc:
                             repo.evaluation(
                                 [r["version_id"] for r in batch], cache_key, "error", exc.category
                             )
+                            for r in batch:
+                                repo.trace(
+                                    run_id,
+                                    str(r["article_id"]),
+                                    source.id,
+                                    "screening",
+                                    "evaluation_error",
+                                    version_id=str(r["version_id"]),
+                                    reason=exc.category,
+                                )
                             if exc.code == 2 or exc.category in {"deadline", "interrupted"}:
                                 raise
                             result.errors.append(
@@ -265,21 +299,70 @@ def run_pipeline(
                 cache_key, list(sources), settings.runtime.max_pending_articles
             )
             if candidates and strata:
-                kept = refine(strata, candidates, profile, settings.output.max_per_source)
+                kept, curation_outcomes = refine(
+                    strata, candidates, profile, settings.output.max_per_source
+                )
+                candidate_index = {
+                    str(c["article_id"]): (str(c["version_id"]), str(c["source_id"]))
+                    for c in candidates
+                }
+                for outcome in curation_outcomes:
+                    article_id = str(outcome["article_id"])
+                    version_id, source_id = candidate_index.get(
+                        article_id, (None, str(outcome.get("source_id") or ""))
+                    )
+                    repo.trace(
+                        run_id,
+                        article_id,
+                        source_id,
+                        "curation",
+                        str(outcome["outcome"]),
+                        version_id=version_id,
+                        detail={
+                            key: outcome[key] for key in ("round",) if key in outcome
+                        }
+                        or None,
+                    )
+                for rank, article_id in enumerate(kept, 1):
+                    version_id, source_id = candidate_index[article_id]
+                    repo.trace(
+                        run_id,
+                        article_id,
+                        source_id,
+                        "curation",
+                        "selected",
+                        version_id=version_id,
+                        detail={"rank": rank},
+                    )
                 diagnostics: list[Record] = []
                 if settings.output.include_rejected:
                     rejected = repo.rows(
                         (
-                            "SELECT v.snapshot_json FROM evaluations e JOIN article_versi"
-                            "ons v ON e.version_id=v.id WHERE e.cache_key=? AND e.status="
-                            "'irrelevant' ORDER BY e.updated_at DESC LIMIT 100"
+                            "SELECT t.outcome,t.reason,v.snapshot_json FROM run_trace t LE"
+                            "FT JOIN article_versions v ON v.id=t.version_id WHERE t.run_i"
+                            "d=? AND t.stage='terminal' AND t.outcome IN ('irrelevant','ro"
+                            "und_excluded','final_excluded','quota_excluded') ORDER BY t.a"
+                            "rticle_id"
                         ),
-                        (cache_key,),
+                        (run_id,),
                     )
-                    diagnostics = [
-                        {"title": json.loads(r["snapshot_json"])["title"], "status": "irrelevant"}
-                        for r in rejected
-                    ]
+                    for row in rejected[:20]:
+                        entry = {
+                            "title": json.loads(row["snapshot_json"])["title"]
+                            if row["snapshot_json"]
+                            else "(unavailable)",
+                            "status": str(row["outcome"]),
+                        }
+                        if row["reason"]:
+                            entry["reason"] = str(row["reason"])
+                        diagnostics.append(entry)
+                    if len(rejected) > 20:
+                        diagnostics.append(
+                            {
+                                "title": f"+{len(rejected) - 20} more; see `diagnose run`",
+                                "status": "truncated",
+                            }
+                        )
                 newsletter_id = repo.create_newsletter(
                     run_id,
                     candidates,
@@ -364,6 +447,12 @@ def run_pipeline(
         finally:
             if strata:
                 strata.close()
+            try:
+                if cache_key:
+                    repo.finalize_trace(run_id, cache_key)
+                result.trace = repo.trace_counts(run_id) or None
+            except Exception:
+                logging.exception("run=%s decision trace finalization failed", run_id)
             repo.finish_run(result)
             logging.info(
                 "run=%s status=%s code=%d selected=%d",

@@ -64,6 +64,7 @@ class RunResult(BaseModel):
     counts: Counts = Field(default_factory=Counts)
     newsletter: Record | None = None
     errors: list[Record] = Field(default_factory=list)
+    trace: Record | None = None
     code: int = 0
 
     def public(self) -> Record:

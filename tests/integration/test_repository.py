@@ -22,11 +22,12 @@ def test_versions_guid_identity_and_source_provenance(app):
             url="https://news.test/one",
             guid="stable",
         )
-        first, new = repo.ingest(article)
-        same, new2 = repo.ingest(article)
-        changed, new3 = repo.ingest(
+        first, _v1, new, match1, _r1 = repo.ingest(article)
+        same, _v2, new2, match2, _r2 = repo.ingest(article)
+        changed, _v3, new3, _m3, _r3 = repo.ingest(
             article.model_copy(update={"content": "Changed", "url": "https://news.test/renamed"})
         )
+        assert match1 == "new" and match2 == "known"
         assert first == same == changed and new and not new2 and new3
         assert repo.one("SELECT count(*) AS n FROM article_versions")["n"] == 2
         assert repo.integrity()
@@ -78,10 +79,10 @@ def test_title_fallback_identity_does_not_merge_shared_listing(app):
             source_id="test", title="One", url="https://news.test/feed", identity_kind="fallback"
         )
         two = one.model_copy(update={"title": "Two"})
-        a, _ = repo.ingest(one)
-        b, _ = repo.ingest(two)
+        a, _va, _na, _ma, _ra = repo.ingest(one)
+        b, _vb, _nb, _mb, _rb = repo.ingest(two)
         assert a != b
-        repeated, new = repo.ingest(one)
+        repeated, _vr, new, _mr, _rr = repo.ingest(one)
         assert repeated == a and not new
 
 
@@ -100,12 +101,13 @@ def test_exact_content_duplicate_keeps_identity_across_urls_and_sources(app):
             url="https://news.test/original",
             guid="one",
         )
-        first, _ = repo.ingest(article)
-        second, new = repo.ingest(
+        first, _v1, _n1, _m1, _r1 = repo.ingest(article)
+        second, _v2, new, match, representative = repo.ingest(
             article.model_copy(
                 update={"source_id": "second", "url": "https://other.test/reprint", "guid": "two"}
             )
         )
         assert first == second and not new
+        assert match == "duplicate" and representative == first
         assert repo.one("SELECT count(*) AS n FROM article_sources")["n"] == 2
         assert repo.one("SELECT count(*) AS n FROM article_versions")["n"] == 1

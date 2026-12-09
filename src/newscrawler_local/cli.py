@@ -92,6 +92,18 @@ def build_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Only after clarifying an unclear SMTP acceptance",
             )
+    diagnose = commands.add_parser(
+        "diagnose", help="Per-run article decision trace and per-article disposition"
+    )
+    dg = diagnose.add_subparsers(dest="diagnose_command", required=True)
+    dgr = dg.add_parser("run", help="Export the decision trace of one run (no silent caps)")
+    dgr.add_argument("--run-id")
+    dgr.add_argument("--format", choices=["json", "csv"], default="json")
+    dgr.add_argument("--output", type=Path, help="Write the full export to this file")
+    dgr.add_argument("--json", dest="as_json", action="store_true")
+    dga = dg.add_parser("article", help="Every recorded decision for one article (ID, URL, or key)")
+    dga.add_argument("reference")
+    dga.add_argument("--json", dest="as_json", action="store_true")
     clean = command("cleanup", "Apply retention rules")
     clean.add_argument("--dry-run", action="store_true")
     backups = command("backup", "Consistent SQLite, profile and export backup")
@@ -267,7 +279,12 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
         args.command == "results" and args.output
     )
     readonly = readonly or (args.command == "deliveries" and args.delivery_command == "list")
+    readonly = readonly or args.command == "diagnose"
     if readonly:
+        try:
+            Repository.upgrade_if_needed(data / "newscrawler.sqlite3")
+        except sqlite3.OperationalError:
+            pass
         with Repository(data / "newscrawler.sqlite3", readonly=True) as repo:
             if args.command == "status":
                 if args.run_id:
@@ -293,6 +310,48 @@ def dispatch(args: argparse.Namespace, config: Path) -> tuple[Record, int]:
                         "ted_at FROM deliveries ORDER BY rowid DESC"
                     ),
                 }, 0
+            if args.command == "diagnose":
+                if args.diagnose_command == "article":
+                    disposition = repo.article_disposition(args.reference)
+                    if not disposition:
+                        raise AppError("Article not found.", category="results", code=1)
+                    return {"status": "succeeded", **disposition}, 0
+                run_id = args.run_id or (
+                    repo.one("SELECT id FROM runs ORDER BY started_at DESC LIMIT 1") or {}
+                ).get("id")
+                if not run_id or not repo.one("SELECT id FROM runs WHERE id=?", (run_id,)):
+                    raise AppError("Run not found.", category="results", code=1)
+                counts = repo.trace_counts(run_id)
+                rows = repo.trace_rows(run_id)
+                payload = {
+                    "status": "succeeded",
+                    "run_id": run_id,
+                    "terminal_counts": counts,
+                    "fetched_total": sum(counts.values()),
+                    "trace": [dict(r) for r in rows],
+                }
+                if args.output:
+                    if args.format == "csv":
+                        import csv
+
+                        with args.output.open("w", encoding="utf-8", newline="") as handle:
+                            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()) if rows else ["run_id"])
+                            writer.writeheader()
+                            writer.writerows(dict(r) for r in rows)
+                    else:
+                        args.output.write_text(
+                            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+                        )
+                    return {"status": "succeeded", "run_id": run_id, "output": str(args.output)}, 0
+                if args.format == "csv":
+                    import csv
+                    import sys
+
+                    writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0].keys()) if rows else ["run_id"])
+                    writer.writeheader()
+                    writer.writerows(dict(r) for r in rows)
+                    return {}, 0
+                return payload, 0
             newsletter = repo.newsletter(args.id)
             if not newsletter:
                 raise AppError("No completed newsletter is available.", category="results", code=1)
