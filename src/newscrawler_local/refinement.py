@@ -1,6 +1,6 @@
 """Bounded cross-source curation; every candidate gets an explicit outcome."""
 
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 
 from newscrawler_local.evaluation import batches, preview
 from newscrawler_local.inference.schemas import RefinementResponse
@@ -42,8 +42,16 @@ def select(
         )
         ids = response.kept_article_ids
         if len(ids) == len(set(ids)) and set(ids) <= aliases.keys():
-            kept_ids = ids[:cap]
-            overflow_ids = ids[cap:]
+            counts: Counter[str] = Counter()
+            kept_ids: list[str] = []
+            overflow_ids: list[str] = []
+            for alias in ids:
+                source = str(aliases[alias]["source_id"])
+                if counts[source] < cap:
+                    kept_ids.append(alias)
+                    counts[source] += 1
+                else:
+                    overflow_ids.append(alias)
             chosen = set(kept_ids) | set(overflow_ids)
             return (
                 [aliases[i]["article_id"] for i in kept_ids],
@@ -127,16 +135,26 @@ def refine(
                     rnd,
                 )
             return [r for r in pool if str(r["article_id"]) in kept_set]
-        chunk_cap = max(1, cap_target // len(pool_chunks))
+        mixed_sources = len({str(r["source_id"]) for r in pool}) > 1
+        chunk_cap = cap_target if mixed_sources else max(1, cap_target // len(pool_chunks))
         winners: set[str] = set()
         for chunk in pool_chunks:
             kept_ids, _overflow, _unselected = select(client, chunk, profile, chunk_cap)
             winners.update(kept_ids)
         survivors = [r for r in pool if str(r["article_id"]) in winners]
-        if len(survivors) > cap_target:
+        if not mixed_sources and len(survivors) > cap_target:
             survivors = survivors[:cap_target]
         if len(survivors) >= len(pool):
-            # Small pool that still does not fit one window: force shrinkage.
+            if mixed_sources:
+                # A global top-N slice would conflate context budget with the
+                # per-source quota. Report an actionable error instead.
+                raise AppError(
+                    "Global curation finalists exceed the input budget; increase "
+                    "max_input_chars.",
+                    category="inference_budget",
+                    code=30,
+                )
+            # Small single-source pool that still does not fit: force shrinkage.
             survivors = survivors[: max(1, min(cap_target, len(pool) - 1))]
         survivor_ids = {str(r["article_id"]) for r in survivors}
         for row in pool:
@@ -178,7 +196,7 @@ def refine(
     merge_round = 1
     while len(chunks_for(finalists)) > 1:
         previous = len(finalists)
-        finalists = elimination_round(finalists, finalist_cap, merge_round)
+        finalists = elimination_round(finalists, max_per_source, merge_round)
         if len(finalists) >= previous:
             raise AppError(
                 "Curation merge did not converge; check input budget settings.",

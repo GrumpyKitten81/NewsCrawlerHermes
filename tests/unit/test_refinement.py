@@ -7,7 +7,7 @@ import pytest
 
 from newscrawler_local.inference.strata import StrataClient
 from newscrawler_local.models import AppError
-from newscrawler_local.refinement import refine
+from newscrawler_local.refinement import refine, select
 from newscrawler_local.runtime.deadline import Deadline
 from newscrawler_local.settings import Settings
 
@@ -99,9 +99,9 @@ def test_selection_is_independent_of_input_order():
 
 def test_every_candidate_across_sources_gets_explicit_outcome():
     specs = fillers(6, "s1", 100) + [(f"b{n:03d}", "s2", f"Other headline number {n}") for n in range(1, 7)]
-    client = make_client({})
+    client = make_client({}, max_input_chars=6000)
     kept, outcomes = refine(client, make_rows(specs), "profile", 3)
-    assert len(kept) <= 6
+    assert len(kept) == 6
     per_source: dict[str, int] = {}
     kept_ids = set(kept)
     for article_id in kept_ids:
@@ -125,3 +125,55 @@ def test_foreign_ids_remain_hard_error():
     with pytest.raises(AppError) as excinfo:
         refine(client, make_rows(fillers(3, "s1")), "profile", 2)
     assert excinfo.value.category == "inference_ids"
+
+
+def test_select_enforces_quota_per_source_in_model_rank_order():
+    specs = [
+        ("a1", "s1", "A1"), ("a2", "s1", "A2"), ("a3", "s1", "A3"),
+        ("b1", "s2", "B1"), ("b2", "s2", "B2"), ("b3", "s2", "B3"),
+        ("c1", "s3", "C1"), ("c2", "s3", "C2"), ("c3", "s3", "C3"),
+    ]
+    scores = {"A1": 90, "A2": 80, "A3": 70, "B1": 60, "B2": 50,
+              "B3": 40, "C1": 30, "C2": 20, "C3": 10}
+    client = make_client(scores, max_input_chars=12000)
+    try:
+        kept, overflow, unselected = select(client, make_rows(specs), "profile", 2)
+    finally:
+        client.close()
+    assert kept == ["a1", "a2", "b1", "b2", "c1", "c2"]
+    assert overflow == ["a3", "b3", "c3"]
+    assert unselected == []
+
+
+@pytest.mark.parametrize("max_input_chars", [24000, 14000])
+def test_three_sources_can_deliver_nine_articles(max_input_chars):
+    # At 14k the input needs multiple chunks but the per-source finalists fit.
+    specs = [
+        (f"{source}-{i:02d}", source, f"{source} headline {i:02d}")
+        for source in ("s1", "s2", "s3") for i in range(10)
+    ]
+    scores = {title: int(title.rsplit(" ", 1)[1]) for _, _, title in specs}
+    client = make_client(scores, max_input_chars=max_input_chars)
+    try:
+        kept, outcomes = refine(client, make_rows(specs), "profile", 3)
+    finally:
+        client.close()
+    expected = {f"{source}-{i:02d}" for source in ("s1", "s2", "s3") for i in (7, 8, 9)}
+    assert len(kept) == 9
+    assert set(kept) == expected
+    assert len(outcomes) == len(specs) - 9
+    assert {o["article_id"] for o in outcomes} == {s[0] for s in specs} - expected
+
+
+def test_global_budget_failure_does_not_silently_drop_sources():
+    specs = [
+        (f"{source}-{i}", source, f"{source} headline {i}")
+        for source in ("s1", "s2", "s3") for i in range(2)
+    ]
+    client = make_client({}, max_input_chars=3000)
+    try:
+        with pytest.raises(AppError) as excinfo:
+            refine(client, make_rows(specs), "profile", 3)
+        assert excinfo.value.category == "inference_budget"
+    finally:
+        client.close()
