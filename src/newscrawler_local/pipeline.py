@@ -298,6 +298,7 @@ def run_pipeline(
             candidates = repo.candidates(
                 cache_key, list(sources), settings.runtime.max_pending_articles
             )
+            kept: list[str] = []
             if candidates and strata:
                 kept, curation_outcomes = refine(
                     strata, candidates, profile, settings.output.max_per_source
@@ -334,35 +335,10 @@ def run_pipeline(
                         version_id=version_id,
                         detail={"rank": rank},
                     )
-                diagnostics: list[Record] = []
-                if settings.output.include_rejected:
-                    rejected = repo.rows(
-                        (
-                            "SELECT t.outcome,t.reason,v.snapshot_json FROM run_trace t LE"
-                            "FT JOIN article_versions v ON v.id=t.version_id WHERE t.run_i"
-                            "d=? AND t.stage='terminal' AND t.outcome IN ('irrelevant','ro"
-                            "und_excluded','final_excluded','quota_excluded') ORDER BY t.a"
-                            "rticle_id"
-                        ),
-                        (run_id,),
-                    )
-                    for row in rejected[:20]:
-                        entry = {
-                            "title": json.loads(row["snapshot_json"])["title"]
-                            if row["snapshot_json"]
-                            else "(unavailable)",
-                            "status": str(row["outcome"]),
-                        }
-                        if row["reason"]:
-                            entry["reason"] = str(row["reason"])
-                        diagnostics.append(entry)
-                    if len(rejected) > 20:
-                        diagnostics.append(
-                            {
-                                "title": f"+{len(rejected) - 20} more; see `diagnose run`",
-                                "status": "truncated",
-                            }
-                        )
+            diagnostics: list[Record] = []
+            if settings.output.include_rejected:
+                diagnostics = repo.rejection_diagnostics(run_id, sources)
+            if candidates or diagnostics:
                 newsletter_id = repo.create_newsletter(
                     run_id,
                     candidates,

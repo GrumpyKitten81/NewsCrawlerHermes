@@ -368,3 +368,15 @@ Claude and Codex CLI are not supported inference backends of this version.
 A later CLI integration requires its own process adapter with controlled
 permissions, time limits, and the same JSON/ID contract; it does not start implicitly by
 selecting OpenRouter.
+
+
+### Newsletter rejection diagnostics
+
+For comparison or troubleshooting, set `include_rejected = true` in the existing
+`[output]` section of your private `config.toml` (default: false). HTML, plain-text
+mail and JSON then include all current-run initial rejections, final curation
+exclusions (including source quotas and intermediate rounds), and screening
+errors separately, with source, title and article URL when available. There is no
+20-item cap. A run with decisions but no selected articles can generate a
+diagnostics-only digest. Unchanged cached articles are not repeated. The complete
+technical trace remains available through `diagnose run`.

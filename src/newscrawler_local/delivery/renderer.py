@@ -35,8 +35,36 @@ def atomic_write(path: Path, content: str) -> None:
             os.unlink(temporary)
 
 
+def diagnostic_category(status: str) -> str:
+    if status == "irrelevant":
+        return "Rejected"
+    if status in {"round_excluded", "final_excluded", "quota_excluded"}:
+        return "Optimization"
+    if status == "evaluation_error":
+        return "Technical error"
+    return "Diagnostic"
+
+
+def diagnostic_entries(snapshot: Record) -> list[Record]:
+    entries = []
+    for item in snapshot.get("diagnostics", []):
+        url = None
+        if item.get("url"):
+            try:
+                url = canonical_url(item["url"])
+            except ValueError:
+                pass
+        entries.append({
+            **item,
+            "source_name": item.get("source_name", "Unknown source"),
+            "category": diagnostic_category(item["status"]),
+            "url": url,
+        })
+    return entries
+
+
 def html(snapshot: Record) -> str:
-    digest = {**snapshot, "items": []}
+    digest = {**snapshot, "items": [], "diagnostics": diagnostic_entries(snapshot)}
     for item in snapshot["items"]:
         safe = nh3.clean(
             item["content"],
@@ -77,8 +105,20 @@ def markdown(snapshot: Record) -> str:
                 "",
             ]
         )
-    for item in snapshot.get("diagnostics", []):
-        lines.append("- Diagnostics: " + plain_text(item["title"]) + " (" + item["status"] + ")")
+    diagnostics = diagnostic_entries(snapshot)
+    if diagnostics:
+        lines.extend(["", f"## Diagnostics: rejected articles ({len(diagnostics)})", ""])
+    for item in diagnostics:
+        title = re.sub(r"([\\`*_{}\[\]<>#!|])", r"\\\1", plain_text(item["title"]))
+        source = plain_text(item["source_name"])
+        url = item["url"]
+        if url:
+            url = url.replace("<", "%3C").replace(">", "%3E")
+            title = f"[{title}](<{url}>)"
+        reason = " — " + plain_text(item["reason"]) if item.get("reason") else ""
+        lines.append(
+            f"- [{source}] [{item['category']}] {title} ({item['status']}){reason}"
+        )
     return "\n".join(lines)
 
 

@@ -143,3 +143,56 @@ def test_cli_diagnose_run_and_article(app, server, tmp_path, monkeypatch):
     disposition = json.loads(article.stdout)
     assert disposition["status"] == "succeeded"
     assert disposition["article"]["canonical_key"]
+
+
+def test_email_diagnostics_complete_and_run_scoped(app, server):
+    from newscrawler_local.delivery.renderer import html, markdown
+
+    settings, config = app
+    settings.output.include_rejected = True
+    settings.http.max_articles_per_source = 200
+    entries = [
+        f"<item><guid>ad-{i}</guid><title>Advertising</title>"
+        f"<link>https://news.test/ad-{i}</link><description>Buy product {i}</description></item>"
+        for i in range(120)
+    ] + [
+        f"<item><guid>robot-{i}</guid><title>Robot {i}</title>"
+        f"<link>https://news.test/robot-{i}</link><description>AI {i}</description></item>"
+        for i in range(5)
+    ]
+    server.feed = ("<rss version='2.0'><channel><title>T</title>"
+                   + "".join(entries) + "</channel></rss>").encode()
+    result = run_pipeline(settings, config, transport=httpx.MockTransport(server))
+    assert result.code == 0 and result.counts.selected == 3
+    with Repository(db_path(app)) as repo:
+        snapshot = json.loads(repo.newsletter(result.newsletter["id"])["snapshot_json"])
+    diagnostics = snapshot["diagnostics"]
+    assert len(diagnostics) == 122
+    assert sum(d["status"] == "irrelevant" for d in diagnostics) == 120
+    assert sum(d["status"] == "quota_excluded" for d in diagnostics) == 2
+    assert all(d["source_name"] == "Test source" and d["url"] for d in diagnostics)
+    for rendered in (html(snapshot), markdown(snapshot)):
+        assert "Diagnostics: rejected articles (122)" in rendered
+        assert rendered.count("[Rejected]") == 120
+        assert rendered.count("[Optimization]") == 2
+        assert "https://news.test/ad-119" in rendered
+    second = run_pipeline(settings, config, transport=httpx.MockTransport(server))
+    assert second.code == 0 and second.newsletter is None
+
+
+def test_rejection_only_digest_is_opt_in(app, server):
+    settings, config = app
+    settings.output.include_rejected = True
+    server.feed = (
+        b"<rss version='2.0'><channel><title>T</title>"
+        b"<item><guid>ad</guid><title>Advertising</title>"
+        b"<link>https://news.test/ad</link><description>Buy.</description></item>"
+        b"</channel></rss>"
+    )
+    result = run_pipeline(settings, config, transport=httpx.MockTransport(server))
+    assert result.code == 0 and result.counts.selected == 0
+    with Repository(db_path(app)) as repo:
+        snapshot = json.loads(repo.newsletter(result.newsletter["id"])["snapshot_json"])
+    assert snapshot["items"] == []
+    assert len(snapshot["diagnostics"]) == 1
+    assert snapshot["diagnostics"][0]["status"] == "irrelevant"

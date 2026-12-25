@@ -536,6 +536,42 @@ class Repository:
             (cache_key, *source_ids, limit),
         )
 
+    def rejection_diagnostics(
+        self, run_id: str, sources: dict[str, SourceConfig]
+    ) -> list[Record]:
+        """Current-run decisions, including resumed articles not fetched this run.
+
+        Screening and curation traces already exist before snapshot creation;
+        terminal traces are finalized later. Never infer editorial reasons.
+        """
+        rows = self.rows(
+            "SELECT t.article_id,t.version_id,t.source_id,t.stage,t.outcome,"
+            "t.reason,v.snapshot_json FROM run_trace t "
+            "LEFT JOIN article_versions v ON v.id=t.version_id "
+            "WHERE t.run_id=? AND ((t.stage='screening' AND "
+            "t.outcome IN ('irrelevant','evaluation_error')) OR "
+            "(t.stage='curation' AND t.outcome IN "
+            "('round_excluded','final_excluded','quota_excluded'))) "
+            "ORDER BY t.source_id,t.stage,t.article_id",
+            (run_id,),
+        )
+        diagnostics = []
+        for row in rows:
+            article = json.loads(row["snapshot_json"]) if row["snapshot_json"] else {}
+            source = sources.get(row["source_id"])
+            entry = {
+                "article_id": row["article_id"],
+                "source_name": source.name if source else row["source_id"],
+                "title": article.get("title", "(unavailable)"),
+                "url": article.get("url"),
+                "stage": row["stage"],
+                "status": row["outcome"],
+            }
+            if row["reason"]:
+                entry["reason"] = row["reason"]
+            diagnostics.append(entry)
+        return diagnostics
+
     def create_newsletter(
         self,
         run_id: str,
@@ -546,7 +582,7 @@ class Repository:
         smtp: Record | None,
         diagnostics: list[Record] | None = None,
     ) -> str | None:
-        newsletter_id = "newsletter-" + uuid.uuid4().hex if selected_ids else None
+        newsletter_id = "newsletter-" + uuid.uuid4().hex if selected_ids or diagnostics else None
         selected = {c["article_id"]: c for c in candidates}
         items = []
         for article_id in selected_ids:
